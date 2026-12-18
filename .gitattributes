@@ -5,3 +5,5 @@
 img/readme/ export-ignore
 img/GUI/act-decoder/* export-ignore
 data/global/?legion?* export-ignore
+README.md -export-ignore
+LICENSE.md -export-ignore

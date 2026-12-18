@@ -1,16 +1,37 @@
-## About:
-A light-weight AHK overlay with UI and QoL features for Path of Exile 1 and 2, emphasizing ease-of-use, minimalist design, low hotkey requirements, and seamless integration into the game-client. Formerly Lailloken UI.  
-**`This project is not affiliated with or endorsed by Grinding Gear Games (GGG) in any way`**.
-<br>
+# Exile UI for AutoHotkey v2
 
-## Download & Setup
-| [![img](https://raw.githubusercontent.com/Lailloken/Exile-UI/main/img/readme/_autohotkey.png)](https://www.autohotkey.com/) | [![img](https://raw.githubusercontent.com/Lailloken/Exile-UI/main/img/readme/_guide.png)](https://github.com/Lailloken/Exile-UI/wiki) | [![img](https://raw.githubusercontent.com/Lailloken/Exile-UI/main/img/readme/_download.png)](https://github.com/Lailloken/Exile-UI/archive/refs/heads/main.zip) |
-|---|---|---|
+A Windows overlay for Path of Exile 1 and 2, ported from [Lailloken/Exile-UI](https://github.com/Lailloken/Exile-UI/tree/1562a81f8ed7920fe245637d93ff6829a080b4ce). This is an unofficial community port. Grinding Gear Games does not sponsor or endorse it.
 
-## Contributions
-| [![image](https://raw.githubusercontent.com/Lailloken/Exile-UI/main/img/readme/_issues.png)](https://github.com/Lailloken/Exile-UI/issues/new) | ![image](https://raw.githubusercontent.com/Lailloken/Exile-UI/main/img/readme/_code.png) | [![image](https://raw.githubusercontent.com/Lailloken/Exile-UI/main/img/readme/_translations.png)](https://github.com/Lailloken/Exile-UI/issues/326) |
-|---|---|---|
-<br>
+## Download and setup
+
+| [![Install AutoHotkey v2.0.34 for Windows](https://raw.githubusercontent.com/Nocturnxl/-Exile-UI-AHKv2/main/img/readme/_autohotkey.svg)](https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.34/AutoHotkey_2.0.34_setup.exe) | [![Original feature guide and wiki](https://raw.githubusercontent.com/Nocturnxl/-Exile-UI-AHKv2/main/img/readme/_guide.png)](https://github.com/Lailloken/Exile-UI/wiki) | [![Download the Exile UI v2 fork](https://raw.githubusercontent.com/Nocturnxl/-Exile-UI-AHKv2/main/img/readme/_download.png)](https://github.com/Nocturnxl/-Exile-UI-AHKv2/archive/refs/heads/main.zip) |
+|:---:|:---:|:---:|
+
+1. Install [AutoHotkey v2.0.34 x64](https://github.com/AutoHotkey/AutoHotkey/releases/tag/v2.0.34) or a newer stable v2 release. The main script and both workers require 64-bit v2.
+2. [Download this fork](https://github.com/Nocturnxl/-Exile-UI-AHKv2/archive/refs/heads/main.zip) and extract it into its own writable folder. Keep any existing v1 installation separate. If using an existing configuration, back up the `ini` and `ini 2` folders first. Legacy custom hotkeys and add-ons need a separate v2 port.
+3. Open one game client, then run `Exile UI.ahk`. If Windows associates .ahk files with another interpreter, launch it from PowerShell in the extracted folder.
+
+```powershell
+& "$env:ProgramFiles\AutoHotkey\v2\AutoHotkey64.exe" ".\Exile UI.ahk"
+```
+
+The tray menu opens Settings. The [original guide](https://github.com/Lailloken/Exile-UI/wiki) covers the individual features. Use this fork for code updates. The upstream self-updater is disabled because it installs v1 code. Game-data lookups and layout downloads remain separate.
+
+## Test the port
+
+From a clean checkout on Windows with Python 3.10+ and AutoHotkey x64 installed, run the following command. Python is only needed for testing.
+
+```powershell
+py tests/run.py "$env:ProgramFiles\AutoHotkey\v2\AutoHotkey64.exe" --ocr
+```
+
+Omit `--ocr` if Windows lacks an English OCR language pack. The runner validates all entry points, runs the AHK tests, then exercises startup, settings, client log changes and worker messaging in temporary directories. The fixtures use synthetic client windows. They do not verify game capture, real key delivery, third-party add-ons, or live trade endpoints.
+
+## Migration notes
+
+The scripts use v2 functions, callbacks, buffers and GUI objects. The `data/V2*.ahk` helpers preserve the mixed list and dictionary behavior, string offsets, named windows, and command failure handling used throughout the overlay. The graphics library exposes the functions used by the bundled modules. Third-party scripts may require additional APIs.
+
+## Upstream project notes
 
 ### Context: What is this project?
 <details><summary>show</summary>

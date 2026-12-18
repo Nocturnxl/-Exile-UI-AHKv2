@@ -1,19 +1,19 @@
-﻿Init_Runeshape()
+Init_Runeshape()
 {
-	local
 	global vars, settings
 
+	ErrorLevel := fHeight := fWidth := check := ""
 	If !FileExist("ini" vars.poe_version "\rune-ninja.ini")
 	{
-		IniWrite, % settings.general.fSize + 2, % "ini" vars.poe_version "\rune-ninja.ini", settings, font-size
-		IniWrite, % "1=""ix ,lx §1x ""`n2=""iox ,lox ,i0x ,l0x ,1ox §10x ""`n3=""greatwolfs§greatwolf's""`n4=""ofthe§of the""", % "ini" vars.poe_version "\rune-ninja.ini", autocorrect
+		ErrorLevel := EUI_Status(IniWrite, settings.general.fSize + 2, "ini" vars.poe_version "\rune-ninja.ini", "settings", "font-size")
+		ErrorLevel := EUI_Status(IniWrite, "1=`"ix ,lx §1x `"`n2=`"iox ,lox ,i0x ,l0x ,1ox §10x `"`n3=`"greatwolfs§greatwolf's`"`n4=`"ofthe§of the`"", "ini" vars.poe_version "\rune-ninja.ini", "autocorrect")
 	}
 
-	settings.runeshaping := {"autocorrect": []}, ini := IniBatchRead("ini" vars.poe_version "\rune-ninja.ini")
+	settings.runeshaping := V1Map("autocorrect", V1Array()), ini := IniBatchRead("ini" vars.poe_version "\rune-ninja.ini")
 	settings.runeshaping.fSize := ini.settings["font-size"]
-	LLK_FontDimensions(settings.runeshaping.fSize, fHeight, fWidth), settings.runeshaping.fWidth := fWidth, settings.runeshaping.fHeight := fHeight
+	LLK_FontDimensions(settings.runeshaping.fSize, &fHeight, &fWidth), settings.runeshaping.fWidth := fWidth, settings.runeshaping.fHeight := fHeight
 	settings.runeshaping.debug := (!Blank(check := ini.settings["enable trouble-shooting"]) ? check : 0)
-	settings.runeshaping.colors_default := {"high": "00FF00", "stack": "FFFF00", "unknown": "FF8000"}
+	settings.runeshaping.colors_default := V1Map("high", "00FF00", "stack", "FFFF00", "unknown", "FF8000")
 	settings.runeshaping.hold_ctrl := (!Blank(check := ini.settings["hold down ctrl-key"]) ? check : 0)
 	index := LLK_HasVal(vars.imagesearch.search, "runeshaping", 1)
 	If !Blank(index)
@@ -25,68 +25,69 @@
 		settings.runeshaping["color_" key] := (!Blank(check := ini.settings["color " key]) ? check : val)
 
 	For index, val in ini.autocorrect
-		settings.runeshaping.autocorrect[index] := StrSplit(val, "§")
+		settings.runeshaping.autocorrect[index] := V1Split(val, "§")
 	If !LLK_HasVal(settings.runeshaping.autocorrect, "greatwolfs", 1,,, 1)
-		settings.runeshaping.autocorrect.InsertAt(3, ["greatwolfs", "greatwolf's"])
+		settings.runeshaping.autocorrect.InsertAt(3, V1Array("greatwolfs", "greatwolf's"))
 	If !LLK_HasVal(settings.runeshaping.autocorrect, "ofthe", 1,,, 1)
-		settings.runeshaping.autocorrect.InsertAt(4, ["ofthe", "of the"])
+		settings.runeshaping.autocorrect.InsertAt(4, V1Array("ofthe", "of the"))
 }
 
 Runeshape_OCR()
 {
-	local
 	global vars, settings, JSON
 
-	start := A_TickCount, cont := (settings.general.input_method = 2), vars.runeshaping := {"text": []}
-	x := Round(vars.client.h * (cont ? 19/120 : 1/8)), y := Round(vars.client.h * (cont ? 23/96 : 11/80)), w := Round(vars.client.h * (cont ? 25/72 : 17/45)), h := Round(vars.client.h * 0.52)
+	y := w := h := line := v_object := ""
+	start := A_TickCount, cont := (settings.general.input_method = 2), vars.runeshaping := V1Map("text", V1Array())
+	x := V1Round(vars.client.h * (cont ? 19/120 : 1/8)), y := V1Round(vars.client.h * (cont ? 23/96 : 11/80)), w := V1Round(vars.client.h * (cont ? 25/72 : 17/45)), h := V1Round(vars.client.h * 0.52)
 
-	text := OCR_Start(x, y, w, h, (settings.runeshaping.debug ? "ALT" : ""), "runeshaping", (cont ? ["controller"] : ""))
+	text := OCR_Start(x, y, w, h, (settings.runeshaping.debug ? "ALT" : ""), "runeshaping", (cont ? V1Array("controller") : ""))
 	If !text
 		Return
 
-	While InStr(text, "  ")
-		text := StrReplace(text, "  ", " ")
-	Loop, Parse, text, % "`n", % "`r`t' "
+	While V1InStr(text, "  ")
+		text := V1StrReplace(text, "  ", " ")
+	Loop Parse text, "`n", "`r`t' "
 	{
-		line := A_LoopField, object := {}
-		For index, array in settings.runeshaping.autocorrect
-			Loop, Parse, % array.1, % ","
-				line := StrReplace(line, A_LoopField, array.2,, 1)
-		If RegexMatch(line, "i)\[1\]$")
-			object.tier := 1, line := StrReplace(line, " [1]")
-		If RegexMatch(line, "i)\d{1,2}x\s")
-			object.stack := SubStr(line, 1, InStr(line, "x") - 1), line := SubStr(line, InStr(line, "x ") + 2)
-		Else If InStr(line, "x ")
-			object.stack := "?", line := SubStr(line, InStr(line, "x ") + 2)
-		object.line := line, vars.runeshaping.text.Push(object)
+		line := A_LoopField, v_object := V1Map()
+		For index, v_array in settings.runeshaping.autocorrect
+			Loop Parse v_array.1, ","
+				line := V1StrReplace(line, A_LoopField, v_array.2,, 1)
+		If V1RegExMatch(line, "i)\[1\]$")
+			v_object.tier := 1, line := V1StrReplace(line, " [1]")
+		If V1RegExMatch(line, "i)\d{1,2}x\s")
+			v_object.stack := V1SubStr(line, 1, V1InStr(line, "x") - 1), line := V1SubStr(line, V1InStr(line, "x ") + 2)
+		Else If V1InStr(line, "x ")
+			v_object.stack := "?", line := V1SubStr(line, V1InStr(line, "x ") + 2)
+		v_object.line := line, vars.runeshaping.text.Push(v_object)
 	}
 	Runeshape_GUI()
 }
 
 Runeshape_GUI()
 {
-	local
 	global vars, settings
 	static toggle := 0
 
-	toggle := !toggle, GUI := vars.lootfilter.GUI := "runeshaping" toggle
-	Gui, %GUI%: New, % "-DPIScale +LastFound -Caption +AlwaysOnTop +ToolWindow +E0x02000000 +E0x00080000 HWNDhwnd_runeshaping"
-	Gui, %GUI%: Font, % "s" settings.runeshaping.fSize " cWhite", % vars.system.font
-	Gui, %GUI%: Margin, 0, 0
-	Gui, %GUI%: Color, % "Purple"
-	WinSet, TransColor, Purple
+	check := check_economy := ID := price := stack := hText := fHeight := offset := ""
+	color := ""
+	toggle := !toggle, v_GUI := vars.lootfilter.GUI := "runeshaping" toggle
+	hwnd_runeshaping := LLKGui.New(v_GUI, "-DPIScale +LastFound -Caption +AlwaysOnTop +ToolWindow +E0x02000000 +E0x00080000 ")
+	LLKGui.Font(v_GUI, "s" settings.runeshaping.fSize " cWhite", vars.system.font)
+	LLKGui.Margin(v_GUI, 0, 0)
+	LLKGui.Color(v_GUI, "Purple")
+	EUI_Status(WinSetTransColor, "Purple")
 
-	dBox := Round(vars.client.h * (2/45)) - 4, dBox2 := Round(vars.client.h * (3/40)) - 4, text := vars.runeshaping.text, prices := [], max_price := 0
-	vars.hwnd.runeshaping := {"main": hwnd_runeshaping}
+	dBox := V1Round(vars.client.h * (2/45)) - 4, dBox2 := V1Round(vars.client.h * (3/40)) - 4, text := vars.runeshaping.text, prices := V1Array(), max_price := 0
+	vars.hwnd.runeshaping := V1Map("main", hwnd_runeshaping)
 
-	For index, object in text
+	For index, v_object in text
 	{
-		If RegexMatch(object.line, "thaumaturgic.flux.\(|\sore$")
+		If V1RegExMatch(v_object.line, "thaumaturgic.flux.\(|\sore$")
 			check := "expedition", Economy_Update(check)
-		Else If RegExMatch(object.line, "i)uncut.*gem.\(")
+		Else If V1RegExMatch(v_object.line, "i)uncut.*gem.\(")
 			check := "uncutgems", Economy_Update(check)
 
-		If (check_economy := LLK_HasVal(vars.economy.names, object.line)) || (check := LLK_HasKey(vars.stash, object.line,,,, 1))
+		If (check_economy := LLK_HasVal(vars.economy.names, v_object.line)) || (check := LLK_HasKey(vars.stash, v_object.line,,,, 1))
 		{
 			If check_economy
 			{
@@ -95,12 +96,12 @@ Runeshape_GUI()
 					If (val != "names")
 						check := val
 			}
-			Else ID := vars.stash[check][object.line].ID
-			check := (InStr(check, "runes") ? "runes" : (InStr(check, "currency") ? "currency" : check))
+			Else ID := vars.stash[check][v_object.line].ID
+			check := (V1InStr(check, "runes") ? "runes" : (V1InStr(check, "currency") ? "currency" : check))
 			Economy_Update(check)
-			price := vars.economy[check][ID], stack := (IsNumber(object.stack) ? object.stack : 1), price *= stack
+			price := vars.economy[check][ID], stack := (IsNumber(v_object.stack) ? v_object.stack : 1), price *= stack
 			If IsNumber(price)
-				price := Round(price, 1), max_price := Max(max_price, price)
+				price := V1Round(price, 1), max_price := Max(max_price, price)
 			Else price := "???"
 			prices.Push(price)
 		}
@@ -111,11 +112,11 @@ Runeshape_GUI()
 	For index, price in prices
 	{
 		hText := (text[index].tier ? dBox2 : dBox), fHeight := settings.runeshaping.fHeight, offset := (fHeight >= hText ? 0 : hText//2 - fHeight//2)
-		Gui, %GUI%: Add, Text, % "x0 y" (index = 1 ? offset : "+" offset + 4) " w" settings.runeshaping.fWidth * Max(5, StrLen(StrReplace(Round(max_price, (max_price >= 1000 ? 0 : 1)), ".")) + 1) " 0x200 Right Border BackgroundTrans" (fHeight >= hText ? " h" hText : ""), % " " (IsNumber(price) ? Round(price, (price >= 1000 ? 0 : 1)) : price) " "
+		LLKGui.Add(v_GUI, "Text", "x0 y" (index = 1 ? offset : "+" offset + 4) " w" settings.runeshaping.fWidth * Max(5, StrLen(V1StrReplace(V1Round(max_price, (max_price >= 1000 ? 0 : 1)), ".")) + 1) " 0x200 Right Border BackgroundTrans" (fHeight >= hText ? " h" hText : ""), " " (IsNumber(price) ? V1Round(price, (price >= 1000 ? 0 : 1)) : price) " ")
 		color := (!IsNumber(price) ? settings.runeshaping.color_unknown : (!IsNumber(text[index].stack) ? settings.runeshaping.color_stack : (price = max_price ? settings.runeshaping.color_high : "White")))
-		Gui, %GUI%: Add, Progress, % "Disabled xp yp wp hp Border cBlack Background" color, 100
-		Gui, %GUI%: Add, Text, % "Hidden xp yp-" offset " w2 h" hText
+		LLKGui.Add(v_GUI, "Progress", "Disabled xp yp wp hp Border cBlack Background" color, 100)
+		LLKGui.Add(v_GUI, "Text", "Hidden xp yp-" offset " w2 h" hText)
 	}
-	Gui, %GUI%: Show, % "NA x" vars.client.x + (Round(vars.client.h//2 * 1.01)) " y" vars.client.y + Round(vars.client.h * (settings.general.input_method = 2 ? 11/45 : 5/36))
-	LLK_Overlay(hwnd_runeshaping, "show",, GUI)
+	LLKGui.Show(v_GUI, "NA x" vars.client.x + (V1Round(vars.client.h//2 * 1.01)) " y" vars.client.y + V1Round(vars.client.h * (settings.general.input_method = 2 ? 11/45 : 5/36)))
+	LLK_Overlay(hwnd_runeshaping, "show",, v_GUI)
 }

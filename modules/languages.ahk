@@ -1,8 +1,8 @@
-﻿Init_Lang(mode := 0)
+Init_Lang(mode := 0)
 {
-	local
 	global vars, settings, Json, db
 
+	lang := lang_parse := ""
 	lang := LLK_IniRead("ini" vars.poe_version "\config.ini", "settings", "language", "english"), settings.general.lang := !FileExist("data\" lang "\UI.txt") ? "english" : lang
 	If (lang != "english") ;load English help-tooltips into secondary object as a fallback (in case a translation is not up-to-date and missing certain tooltip-texts)
 		vars.help := Json.Load(LLK_FileRead("data\" (!FileExist("data\" lang "\help tooltips.json") ? "english" : lang) "\help tooltips.json",, "65001")), vars.help2 := Json.Load(LLK_FileRead("data\english\help tooltips.json",, "65001"))
@@ -22,7 +22,7 @@
 
 		If (settings.general.lang_client != "english")
 		{
-			vars.omnikey.poedb_loc := {}
+			vars.omnikey.poedb_loc := V1Map()
 			For key, val in vars.omnikey.poedb
 				vars.omnikey.poedb_loc[Lang_Trans("items_class_" key)] := val
 		}
@@ -30,93 +30,91 @@
 
 	If prev_lang && (prev_lang != settings.general.lang_client)
 	{
-		Gui_MsgBox("lang swap",, [Lang_Trans("msg_langswitch"), Lang_Trans("msg_restart")],,, "Center")
+		Gui_MsgBox("lang swap",, V1Array(Lang_Trans("msg_langswitch"), Lang_Trans("msg_restart")),,, "Center")
 		LLK_Restart()
 	}
 }
 
-Lang_Match(text, array, case := 1)
+Lang_Match(text, v_array, v_case := 1)
 {
-	local
 	global vars, settings
 
 	check := 1
-	If !IsObject(array) || !array.Count()
+	If !IsObject(v_array) || !v_array.Count()
 		Return
-	For index, string in array
+	For index, v_string in v_array
 	{
-		check *= InStr(text, string, case) ? 1 : 0
+		check *= V1InStr(text, v_string, v_case) ? 1 : 0
 		If !check
 			Break
 	}
 	Return check
 }
 
-Lang_Trim(text, array, omit := "")
+Lang_Trim(text, v_array, omit := "")
 {
-	local
 	global vars, settings
 
-	For index, string in array
-		text := StrReplace(text, string,,, 1)
-	While text && InStr(" " omit, SubStr(text, 1, 1))
-		text := SubStr(text, 2)
-	While text && InStr(" " omit, SubStr(text, 0))
-		text := SubStr(text, 1, -1)
+	For index, v_string in v_array
+		text := V1StrReplace(text, v_string,,, 1)
+	While text && V1InStr(" " omit, V1SubStr(text, 1, 1))
+		text := V1SubStr(text, 2)
+	While text && V1InStr(" " omit, V1SubStr(text, 0))
+		text := V1SubStr(text, 1, -1)
 	Return text
 }
 
-Lang_Load(file)
+Lang_Load(v_file)
 {
-	local
 	global vars
 
-	array := []
-	Loop, Parse, % StrReplace(LLK_FileRead("data\" file, 1, "65001"), "`t"), `n, `r
+	line := key := val := ""
+	v_array := V1Array()
+	Loop Parse V1StrReplace(LLK_FileRead("data\" v_file, 1, "65001"), "`t"), "`n", "`r"
 	{
-		line := StrReplace(A_LoopField, "&", "&&")
-		While (SubStr(line, 1, 1) = " ")
-			line := SubStr(line, 2)
-		While (SubStr(line, 0) = " ")
-			line := SubStr(line, 1, -1)
-		If Blank(line) || (SubStr(line, 1, 1) = ";")
+		line := V1StrReplace(A_LoopField, "&", "&&")
+		While (V1SubStr(line, 1, 1) = " ")
+			line := V1SubStr(line, 2)
+		While (V1SubStr(line, 0) = " ")
+			line := V1SubStr(line, 1, -1)
+		If Blank(line) || (V1SubStr(line, 1, 1) = ";")
 			Continue
-		If !InStr(line, "=") || Mod(LLK_InStrCount(line, """"), 2)
+		If !V1InStr(line, "=") || Mod(LLK_InStrCount(line, "`""), 2)
 		{
-			MsgBox,, Exile UI, % "Potential error in file ""data\" file ", line " A_Index ".`nLine was skipped."
+			MsgBox("Potential error in file `"data\" v_file ", line " A_Index ".`nLine was skipped.", "Exile UI")
 			Continue
 		}
-		key := SubStr(line, 1, InStr(line, "=") - 1), val := SubStr(line, InStr(line, "=") + 1), val := InStr(val, ";##") ? SubStr(val, 1, InStr(val, ";##") - 1) : val
-		While (SubStr(key, 1, 1) = " ")
-			key := SubStr(key, 2)
-		While (SubStr(key, 0) = " ")
-			key := SubStr(key, 1, -1)
-		While (SubStr(val, 1, 1) = " ")
-			val := SubStr(val, 2)
-		While (SubStr(val, 0) = " ")
-			val := SubStr(val, 1, -1)
-		val := StrReplace(SubStr(val, 2, -1), ";", "`n")
+		key := V1SubStr(line, 1, V1InStr(line, "=") - 1), val := V1SubStr(line, V1InStr(line, "=") + 1), val := V1InStr(val, ";##") ? V1SubStr(val, 1, V1InStr(val, ";##") - 1) : val
+		While (V1SubStr(key, 1, 1) = " ")
+			key := V1SubStr(key, 2)
+		While (V1SubStr(key, 0) = " ")
+			key := V1SubStr(key, 1, -1)
+		While (V1SubStr(val, 1, 1) = " ")
+			val := V1SubStr(val, 2)
+		While (V1SubStr(val, 0) = " ")
+			val := V1SubStr(val, 1, -1)
+		val := V1StrReplace(V1SubStr(val, 2, -1), ";", "`n")
 
 		If !val
 			Continue
-		If !IsObject(array[key])
-			array[key] := []
-		Loop, Parse, % StrReplace(val, "#", "¢"), ¢
+		If !IsObject(v_array[key])
+			v_array[key] := V1Array()
+		Loop Parse V1StrReplace(val, "#", "¢"), "¢"
 			If !Blank(A_LoopField)
-				array[key].Push(A_LoopField)
+				v_array[key].Push(A_LoopField)
 	}
-	Return array
+	Return v_array
 }
 
 Lang_Trans(key, index := 1, insert := "", remove_colon := 0)
 {
-	local
 	global vars
 
-	index := (Blank(index) ? 1 : StrReplace(index, " "))
+	check := ""
+	index := (Blank(index) ? 1 : V1StrReplace(index, " "))
 	value := (!Blank(vars.lang[key][index]) ? vars.lang[key][index] : vars.lang2[key][index]), check := 0
 	If IsObject(insert)
-		For index0, string in (!Blank(vars.lang[key][index]) ? vars.lang[key] : vars.lang2[key])
-			value := (index0 = 1 ? "" : value), check += (index0 >= index ? 1 : 0), value .= (index0 >= index ? string . insert[check] : "")
+		For index0, v_string in (!Blank(vars.lang[key][index]) ? vars.lang[key] : vars.lang2[key])
+			value := (index0 = 1 ? "" : value), check += (index0 >= index ? 1 : 0), value .= (index0 >= index ? v_string . insert[check] : "")
 	Return (Blank(value) ? "0000" : RTrim(value, (remove_colon ? ":" . Lang_Trans("global_colon") : "")))
 }

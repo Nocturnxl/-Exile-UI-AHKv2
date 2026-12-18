@@ -1,77 +1,77 @@
-﻿/*
-	CustomFont v2.01 (2018-8-25)
-	---------------------------------------------------------
-	Description: Load font from file or resource, without needed install to system.
-	---------------------------------------------------------
-	Useage Examples:
-		* Load From File
-			font1 := New CustomFont("ewatch.ttf")
-			Gui, Font, s100, ewatch
-		* Load From Resource
-			Gui, Add, Text, HWNDhCtrl w400 h200, 12345
-			font2 := New CustomFont("res:ewatch.ttf", "ewatch", 80) ; <- Add a res: prefix to the resource name.
-			font2.ApplyTo(hCtrl)
-		* The fonts will removed automatically when script exits.
-		  To remove a font manually, just clear the variable (e.g. font1 := "").
+/*
+    CustomFont v2.01 (2018-08-25), ported to AutoHotkey v2.
+    Load a private font from a file or a raw resource for the life of this
+    object. Store the instance while using the font, then release it.
 */
-Class CustomFont
-{
-	static FR_PRIVATE  := 0x10
+class CustomFont {
+	static FR_PRIVATE := 0x10
+	file := ""
+	resource := 0
+	hFont := 0
 
-	__New(FontFile, FontName="", FontSize=30) {
-		if RegExMatch(FontFile, "i)res:\K.*", _FontFile)
-			this.AddFromResource(_FontFile, FontName, FontSize)
+	__New(fontFile, fontName := "", fontSize := 30) {
+		if SubStr(fontFile, 1, 4) = "res:"
+			this.AddFromResource(SubStr(fontFile, 5), fontName, fontSize)
 		else
-			this.AddFromFile(FontFile)
+			this.AddFromFile(fontFile)
 	}
 
-	AddFromFile(FontFile) {
-		if !FileExist(FontFile) {
-			throw "Unable to find font file: " FontFile
-		}
-		DllCall( "AddFontResourceEx", "Str", FontFile, "UInt", this.FR_PRIVATE, "UInt", 0 )
-		this.data := FontFile
+	AddFromFile(fontFile) {
+		if !FileExist(fontFile)
+			throw TargetError("Font file not found", -1, fontFile)
+		if DllCall("gdi32\AddFontResourceExW", "Str", fontFile, "UInt", CustomFont.FR_PRIVATE, "Ptr", 0, "Int")
+			this.file := fontFile
+		else
+			; Windows may be unable to map a font directly from a virtual file system.
+			this.LoadBytes(FileRead(fontFile, "RAW"), fontFile)
 	}
 
-	AddFromResource(ResourceName, FontName, FontSize = 30) {
-		static FW_NORMAL := 400, DEFAULT_CHARSET := 0x1
+	LoadBytes(bytes, name) {
+		this.resource := DllCall("gdi32\AddFontMemResourceEx", "Ptr", bytes, "UInt", bytes.Size,
+			"Ptr", 0, "UInt*", &nFonts := 0, "Ptr")
+		if !this.resource
+			throw Error("Unable to load font resource", -1, name)
+	}
 
-		nSize    := this.ResRead(fData, ResourceName)
-		fh       := DllCall( "AddFontMemResourceEx", "Ptr", &fData, "UInt", nSize, "UInt", 0, "UIntP", nFonts )
-		hFont    := DllCall( "CreateFont", Int,FontSize, Int,0, Int,0, Int,0, UInt,FW_NORMAL, UInt,0
-		            , Int,0, Int,0, UInt,DEFAULT_CHARSET, Int,0, Int,0, Int,0, Int,0, Str,FontName )
-
-		this.data := {fh: fh, hFont: hFont}
+	AddFromResource(name, fontName, fontSize := 30) {
+		this.LoadBytes(this.ResRead(name), name)
+		this.hFont := DllCall("gdi32\CreateFontW", "Int", fontSize, "Int", 0, "Int", 0, "Int", 0,
+			"Int", 400, "UInt", 0, "UInt", 0, "UInt", 0, "UInt", 1, "UInt", 0, "UInt", 0,
+			"UInt", 0, "UInt", 0, "Str", fontName, "Ptr")
+		if !this.hFont
+			throw Error("Unable to create font handle", -1, fontName)
 	}
 
 	ApplyTo(hCtrl) {
-		SendMessage, 0x30, this.data.hFont, 1,, ahk_id %hCtrl%
+		if !this.hFont
+			throw Error("ApplyTo requires a font loaded from a resource")
+		SendMessage(0x30, this.hFont, 1, hCtrl)
 	}
 
 	__Delete() {
-		if IsObject(this.data) {
-			DllCall( "RemoveFontMemResourceEx", "UInt", this.data.fh    )
-			DllCall( "DeleteObject"           , "UInt", this.data.hFont )
-		} else {
-			DllCall( "RemoveFontResourceEx"   , "Str", this.data, "UInt", this.FR_PRIVATE, "UInt", 0 )
-		}
+		if this.hFont
+			DllCall("gdi32\DeleteObject", "Ptr", this.hFont)
+		if this.resource
+			DllCall("gdi32\RemoveFontMemResourceEx", "Ptr", this.resource)
+		if this.file != ""
+			DllCall("gdi32\RemoveFontResourceExW", "Str", this.file, "UInt", CustomFont.FR_PRIVATE, "Ptr", 0)
 	}
 
-	; ResRead() By SKAN, from http://www.autohotkey.com/board/topic/57631-crazy-scripting-resource-only-dll-for-dummies-36l-v07/?p=609282
-	ResRead( ByRef Var, Key ) {
-		VarSetCapacity( Var, 128 ), VarSetCapacity( Var, 0 )
-		If ! ( A_IsCompiled ) {
-			FileGetSize, nSize, %Key%
-			FileRead, Var, *c %Key%
-			Return nSize
-		}
-
-		If hMod := DllCall( "GetModuleHandle", UInt,0 )
-			If hRes := DllCall( "FindResource", UInt,hMod, Str,Key, UInt,10 )
-				If hData := DllCall( "LoadResource", UInt,hMod, UInt,hRes )
-					If pData := DllCall( "LockResource", UInt,hData )
-						Return VarSetCapacity( Var, nSize := DllCall( "SizeofResource", UInt,hMod, UInt,hRes ) )
-							,  DllCall( "RtlMoveMemory", Str,Var, UInt,pData, UInt,nSize )
-		Return 0
+	; Adapted from ResRead by SKAN, https://www.autohotkey.com/board/topic/57631/
+	ResRead(name) {
+		if !A_IsCompiled
+			return FileRead(name, "RAW")
+		module := DllCall("GetModuleHandleW", "Ptr", 0, "Ptr")
+		res := DllCall("FindResourceW", "Ptr", module, "Str", name, "Ptr", 10, "Ptr")
+		if !res
+			throw TargetError("Font resource not found", -1, name)
+		handle := DllCall("LoadResource", "Ptr", module, "Ptr", res, "Ptr")
+		address := DllCall("LockResource", "Ptr", handle, "Ptr")
+		size := DllCall("SizeofResource", "Ptr", module, "Ptr", res, "UInt")
+		if !address || !size
+			throw Error("Unable to read font resource", -1, name)
+		bytes := Buffer(size)
+		DllCall("RtlMoveMemory", "Ptr", bytes, "Ptr", address, "UPtr", size)
+		return bytes
 	}
 }

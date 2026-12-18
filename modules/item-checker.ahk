@@ -1,14 +1,15 @@
-﻿Init_iteminfo()
+Init_iteminfo()
 {
-	local
 	global vars, settings, db, Json
 
+	ErrorLevel := check := check1 := height := width := ini2 := category := v_class := ""
+	hwnd := ""
 	If !FileExist("ini" vars.poe_version "\item-checker.ini")
-		IniWrite, % "", % "ini" vars.poe_version "\item-checker.ini", settings
+		ErrorLevel := EUI_Status(IniWrite, "", "ini" vars.poe_version "\item-checker.ini", "settings")
 	If !FileExist("ini" vars.poe_version "\item-checker gear.ini")
-		IniWrite, % "", % "ini" vars.poe_version "\item-checker gear.ini", amulet
+		ErrorLevel := EUI_Status(IniWrite, "", "ini" vars.poe_version "\item-checker gear.ini", "amulet")
 
-	settings.iteminfo := {}, ini := IniBatchRead("ini" vars.poe_version "\item-checker.ini")
+	settings.iteminfo := V1Map(), ini := IniBatchRead("ini" vars.poe_version "\item-checker.ini")
 	settings.iteminfo.profile := !Blank(check := ini.settings["current profile"]) ? check : 1
 	settings.iteminfo.modrolls := !Blank(check := ini.settings["hide roll-ranges"]) ? check : 0
 	settings.iteminfo.trigger := !Blank(check := ini.settings["enable wisdom-scroll trigger"]) ? check : 0
@@ -22,7 +23,7 @@
 	settings.iteminfo.qual_scaling := !Blank(check := ini.settings["quality scaling"]) ? check : 0
 	settings.iteminfo.affixinfo := !Blank(check := ini.settings["affix-info"]) ? (!vars.poe_version && check = 2 ? 0 : check) : (!vars.poe_version && ini.settings["enable item-levels"] ? 0 : 1)
 
-	settings.iteminfo.rules := {}
+	settings.iteminfo.rules := V1Map()
 	;settings.iteminfo.rules.res_weapons := (settings.general.lang_client != "english") ? 0 : !Blank(check := ini.settings["weapon res override"]) ? check : 0
 	settings.iteminfo.rules.res := (settings.general.lang_client != "english") ? 0 : !Blank(check := ini.settings["res override"]) ? check : 0
 	settings.iteminfo.rules.spells := (settings.general.lang_client != "english") ? 0 : !Blank(check := ini.settings["spells override"]) ? check : 0
@@ -32,13 +33,13 @@
 	settings.iteminfo.Delete("rules")
 
 	settings.iteminfo.fSize := !Blank(check := ini.settings["font-size"]) ? check : settings.general.fSize
-	LLK_FontDimensions(settings.iteminfo.fSize, height, width), settings.iteminfo.fWidth := width, settings.iteminfo.fHeight := height
+	LLK_FontDimensions(settings.iteminfo.fSize, &height, &width), settings.iteminfo.fWidth := width, settings.iteminfo.fHeight := height
 
-	settings.iteminfo.dColors_marking := ["00FF00", "990000", "00FFFF", "FF00FF"]
-	settings.iteminfo.dColors_tier := ["00FF00", "006600", "FFFF00", "FF8000", "FF3333", "990000", "00FFFF"], settings.iteminfo.dColors_tier[0] := "3399ff"
-	settings.iteminfo.colors_tier := [], settings.iteminfo.colors_ilvl := [], settings.iteminfo.colors_marking := []
-	settings.iteminfo.dColors_ilvl := ["FFFFFF", "00FF00", "006600", "FFFF00", "FF8000", "FF3333", "990000", "FF00FF"]
-	settings.iteminfo.ilevels := ["80", "70", "60", "50", "40", "30", "20", "10"]
+	settings.iteminfo.dColors_marking := V1Array("00FF00", "990000", "00FFFF", "FF00FF")
+	settings.iteminfo.dColors_tier := V1Array("00FF00", "006600", "FFFF00", "FF8000", "FF3333", "990000", "00FFFF"), settings.iteminfo.dColors_tier[0] := "3399ff"
+	settings.iteminfo.colors_tier := V1Array(), settings.iteminfo.colors_ilvl := V1Array(), settings.iteminfo.colors_marking := V1Array()
+	settings.iteminfo.dColors_ilvl := V1Array("FFFFFF", "00FF00", "006600", "FFFF00", "FF8000", "FF3333", "990000", "FF00FF")
+	settings.iteminfo.ilevels := V1Array("80", "70", "60", "50", "40", "30", "20", "10")
 
 	Loop 5
 		settings.iteminfo["profile_name" A_Index] := ini.settings["profile " A_Index " name"]
@@ -48,42 +49,42 @@
 		settings.iteminfo.colors_tier[A_Index - 1] := !Blank(check := ini.UI[(A_Index = 8) ? "fractured" : "tier " A_Index - 1]) ? check : settings.iteminfo.dColors_tier[A_Index - 1]
 		settings.iteminfo.colors_ilvl[A_Index] := !Blank(check := ini.UI["ilvl tier " A_Index]) ? check : settings.iteminfo.dColors_ilvl[A_Index]
 	}
-	For index, val in ["desired", "undesired", "desired class", "undesired class"]
+	For index, val in V1Array("desired", "undesired", "desired class", "undesired class")
 		settings.iteminfo.colors_marking[index] := !Blank(check := ini.UI[val " highlighting"]) ? check : settings.iteminfo.dColors_marking[index]
 
 	If !IsObject(vars.iteminfo) ;only do this when the function is called for the very first time (i.e. at startup) ;this function is used whenever major features are toggled on/off
 	{
-		vars.iteminfo := {"UI": {}, "compare": {}}
-		vars.iteminfo.compare.slots := {"mainhand": {}, "offhand": {}, "helmet": {}, "body": {}, "amulet": {}, "ring1": {}, "ring2": {}, "belt": {}, "gloves": {}, "boots": {}}
-		vars.hwnd.iteminfo := {}, ini2 := IniBatchRead("ini" vars.poe_version "\item-checker gear.ini")
+		vars.iteminfo := V1Map("UI", V1Map(), "compare", V1Map())
+		vars.iteminfo.compare.slots := V1Map("mainhand", V1Map(), "offhand", V1Map(), "helmet", V1Map(), "body", V1Map(), "amulet", V1Map(), "ring1", V1Map(), "ring2", V1Map(), "belt", V1Map(), "gloves", V1Map(), "boots", V1Map())
+		vars.hwnd.iteminfo := V1Map(), ini2 := IniBatchRead("ini" vars.poe_version "\item-checker gear.ini")
 
 		For key in vars.iteminfo.compare.slots ;load gear from ini
 			vars.iteminfo.compare.slots[key].equipped := !Blank(check := ini2[key]) ? check.Clone() : "empty"
 	}
 
-	vars.iteminfo.highlight := {"global": {}}, vars.iteminfo.blacklist := {"global": {}}
+	vars.iteminfo.highlight := V1Map("global", V1Map()), vars.iteminfo.blacklist := V1Map("global", V1Map())
 
 	For key, val in ini["highlighting " settings.iteminfo.profile]
 	{
-		If !InStr(key, "highlight") && !InStr(key, "blacklist")
+		If !V1InStr(key, "highlight") && !V1InStr(key, "blacklist")
 		{
-			IniDelete, % "ini" vars.poe_version "\item-checker.ini", % "highlighting " settings.iteminfo.profile, % key ;delete buggy key in ini-file
+			ErrorLevel := EUI_Status(IniDelete, "ini" vars.poe_version "\item-checker.ini", "highlighting " settings.iteminfo.profile, key) ;delete buggy key in ini-file
 			Continue
 		}
-		category := InStr(key, "highlight") ? "highlight" : "blacklist"
-		class := InStr(key, " ") ? SubStr(key, InStr(key, " ") + 1) : "global"
-		If !IsObject(vars.iteminfo[category][class])
-			vars.iteminfo[category][class] := {}
-		Loop, Parse, val, |
+		category := V1InStr(key, "highlight") ? "highlight" : "blacklist"
+		v_class := V1InStr(key, " ") ? V1SubStr(key, V1InStr(key, " ") + 1) : "global"
+		If !IsObject(vars.iteminfo[category][v_class])
+			vars.iteminfo[category][v_class] := V1Map()
+		Loop Parse val, "|"
 		{
 			If !A_LoopField
 				continue
-			vars.iteminfo[category][class][A_LoopField] := 1
+			vars.iteminfo[category][v_class][A_LoopField] := 1
 		}
 	}
 
-	vars.iteminfo.inverted_mods := {}
-	Loop, Parse, % ini["inverted mods"].invert, |, % A_Space
+	vars.iteminfo.inverted_mods := V1Map()
+	Loop Parse ini["inverted mods"].invert, "|", A_Space
 	{
 		If Blank(A_LoopField)
 			Continue
@@ -95,20 +96,19 @@
 	Else Return
 
 	vars.iteminfo.compare.xBase := vars.client.h* (443/720) - 1 ;x-coordinate in client that approximates the left edge of the inventory
-	vars.iteminfo.compare.dButton := vars.client.h*(1/18)/3, vars.hwnd.iteminfo_comparison := {}
-	coords := {"mainhand": [1/16, 1/9, 5/48, 1/5], "offhand": [107/240, 1/9, 5/48, 1/5], "helmet": [23/90, 7/72, 5/48, 5/48], "body": [23/90, 5/24, 5/48, 11/72], "amulet": [3/8, 7/36, 1/18, 1/18]
-	, "ring1": [11/60, 23/90, 1/18, 1/18], "ring2": [3/8, 23/90, 1/18, 1/18], "belt": [23/90, 35/96, 5/48, 1/18], "gloves": [13/96, 91/288, 5/48, 5/48], "boots": [3/8, 91/288, 5/48, 5/48]}
+	vars.iteminfo.compare.dButton := vars.client.h*(1/18)/3, vars.hwnd.iteminfo_comparison := V1Map()
+	coords := V1Map("mainhand", V1Array(1/16, 1/9, 5/48, 1/5), "offhand", V1Array(107/240, 1/9, 5/48, 1/5), "helmet", V1Array(23/90, 7/72, 5/48, 5/48), "body", V1Array(23/90, 5/24, 5/48, 11/72), "amulet", V1Array(3/8, 7/36, 1/18, 1/18) , "ring1", V1Array(11/60, 23/90, 1/18, 1/18), "ring2", V1Array(3/8, 23/90, 1/18, 1/18), "belt", V1Array(23/90, 35/96, 5/48, 1/18), "gloves", V1Array(13/96, 91/288, 5/48, 5/48), "boots", V1Array(3/8, 91/288, 5/48, 5/48))
 	For key in vars.iteminfo.compare.slots ;load/update gear-update buttons used for tracking equipped items
 	{
 		vars.iteminfo.compare.slots[key].x := vars.client.h * coords[key].1, vars.iteminfo.compare.slots[key].y := vars.client.h * coords[key].2
 		vars.iteminfo.compare.slots[key].w := vars.client.h * coords[key].3, vars.iteminfo.compare.slots[key].h := vars.client.h * coords[key].4
 
-		Gui, iteminfo_button_%key%: New, -DPIScale +LastFound +AlwaysOnTop +ToolWindow -Caption HWNDhwnd
-		Gui, iteminfo_button_%key%: Margin, 0, 0
+		hwnd := LLKGui.New("iteminfo_button_" key, "-DPIScale +LastFound +AlwaysOnTop +ToolWindow -Caption ")
+		LLKGui.Margin("iteminfo_button_" key, 0, 0)
 		If !vars.pics.iteminfo.refresh
 			vars.pics.iteminfo.refresh := LLK_ImageCache("img\GUI\refresh.png")
-		Gui, iteminfo_button_%key%: Add, Picture, % "BackgroundTrans w"vars.iteminfo.compare.dButton " h-1", % "HBitmap:*" vars.pics.iteminfo.refresh
-		Gui, iteminfo_button_%key%: Show, % "Hide x"vars.client.x + vars.client.w - vars.iteminfo.compare.xBase + vars.iteminfo.compare.slots[key].x " y"vars.client.y + vars.iteminfo.compare.slots[key].y
+		LLKGui.Add("iteminfo_button_" key, "Picture", "BackgroundTrans w" vars.iteminfo.compare.dButton " h-1", "HBitmap:*" vars.pics.iteminfo.refresh)
+		LLKGui.Show("iteminfo_button_" key, "Hide x" vars.client.x + vars.client.w - vars.iteminfo.compare.xBase + vars.iteminfo.compare.slots[key].x " y" vars.client.y + vars.iteminfo.compare.slots[key].y)
 		vars.hwnd.iteminfo_comparison[key] := hwnd
 		LLK_Overlay(hwnd, "hide",, "iteminfo_button_" key)
 
@@ -122,25 +122,26 @@
 
 Iteminfo(refresh := 0) ; refresh: 1 to refresh it normally, 2 for clipboard parsing only (omni-key)
 {
-	local
 	global vars, settings, db
 
-	Clipboard := StrReplace(Clipboard, Lang_Trans("items_unequippable") "`r`n--------`r`n") ;remove "you cannot use this item" line (removing it also enables craft of exile for such items)
+	hwnd := text_x := text_y := text_w := text_h := xPos := yPos := item := ""
+	outer := clipboard_copy := ErrorLevel := prefix := suffix := ""
+	A_Clipboard := V1StrReplace(A_Clipboard, Lang_Trans("items_unequippable") "`r`n--------`r`n") ;remove "you cannot use this item" line (removing it also enables craft of exile for such items)
 	UI := vars.iteminfo.UI ;short-cut variable
 	If !UI.wSegment ;width of a 'segment' (tooltip is made out of x segments) ;examples: dps-cells represent this width, the (un)desired rectangle represents a quarter of this width, icons one half
 	{
-		Gui, itemchecker_width: New, -DPIScale -Caption +LastFound +AlwaysOnTop +ToolWindow +Border ;create a dummy GUI and get the height of texts with the current font-size
-		Gui, itemchecker_width: Margin, 0, 0
-		Gui, itemchecker_width: Color, Black
-		Gui, itemchecker_width: Font, % "cWhite s"settings.iteminfo.fSize, % vars.system.font
-		Gui, itemchecker_width: Add, Text, % "Border HWNDhwnd", % "77777"
-		GuiControlGet, text_, Pos, % hwnd
+		LLKGui.New("itemchecker_width", "-DPIScale -Caption +LastFound +AlwaysOnTop +ToolWindow +Border") ;create a dummy GUI and get the height of texts with the current font-size
+		LLKGui.Margin("itemchecker_width", 0, 0)
+		LLKGui.Color("itemchecker_width", "Black")
+		LLKGui.Font("itemchecker_width", "cWhite s" settings.iteminfo.fSize, vars.system.font)
+		hwnd := LLKGui.Add("itemchecker_width", "Text", "Border ", "77777")
+		LLKGui.GetPos(hwnd, &text_x, &text_y, &text_w, &text_h)
 
 		While Mod(text_h, 4) ;increase the height until it's divisible by 4
 			text_h += 1
 		UI.wSegment := text_h*2 ;one width-unit is height*2
 		UI.hSegment := text_h ;it's important to manually apply this height to text-panels so that half-width cells are square (e.g. cells with icons)
-		Gui, itemchecker_width: Destroy
+		LLKGui.Destroy("itemchecker_width")
 	}
 	UI.segments := 10 ;number of segments the tooltip is made of, i.e. the tooltip is 10 standardized widths wide
 	UI.hDivider := UI.hSegment//9 ;thickness of the dividing lines between implicits, prefixes, suffixes, etc.
@@ -155,45 +156,45 @@ Iteminfo(refresh := 0) ; refresh: 1 to refresh it normally, 2 for clipboard pars
 
 		If WinExist("ahk_id " vars.hwnd.iteminfo.main)
 		{
-			WinGetPos, xPos, yPos,,, % "ahk_id " vars.hwnd.iteminfo.main
+			EUI_Position(WinGetPos, &xPos, &yPos, , , "ahk_id " vars.hwnd.iteminfo.main)
 			UI.xPos := xPos, UI.yPos := yPos
 		}
-		Else If InStr(A_Gui, "settings_menu")
+		Else If V1InStr(A_Gui, "settings_menu")
 			UI.xPos := vars.general.xMouse, UI.yPos := vars.general.yMouse + vars.monitor.h/100
 	}
-	Else UI.xPos := "", UI.yPos := "", vars[(refresh = 2) ? "omnikey" : "iteminfo"].clipboard := StrReplace(StrReplace(StrReplace(StrReplace(Clipboard, " (unmet)"), "maelström", "maelstrom"), " — " Lang_Trans("items_unscalable")), "&", "&&"), vars[(refresh = 2) ? "omnikey" : "iteminfo"].item := {}
+	Else UI.xPos := "", UI.yPos := "", vars[(refresh = 2) ? "omnikey" : "iteminfo"].clipboard := V1StrReplace(V1StrReplace(V1StrReplace(V1StrReplace(A_Clipboard, " (unmet)"), "maelström", "maelstrom"), " — " Lang_Trans("items_unscalable")), "&", "&&"), vars[(refresh = 2) ? "omnikey" : "iteminfo"].item := V1Map()
 
 	clip := vars[(refresh = 2) ? "omnikey" : "iteminfo"].clipboard, item := vars[(refresh = 2) ? "omnikey" : "iteminfo"].item ;short-cut variables
-	Loop, 1 ; (!vars.poe_version && refresh = 2 && settings.general.lang_client != "english") ? 2 : 1
+	Loop 1 ; (!vars.poe_version && refresh = 2 && settings.general.lang_client != "english") ? 2 : 1
 	{
 		If (A_Index = 2)
 		{
-			outer := 2, clipboard_copy := Clipboard, Clipboard := ""
-			SendInput, ^{c}
-			ClipWait, 0.1
-			If InStr(Clipboard, "{")
+			outer := 2, clipboard_copy := A_Clipboard, A_Clipboard := ""
+			SendInput("^{c}")
+			ErrorLevel := !ClipWait(0.1)
+			If V1InStr(A_Clipboard, "{")
 				Break
 		}
-		Loop, Parse, % (refresh = 2 && outer = 2) ? Clipboard : clip, `n, `r ;store item's class, rarity, name, and base-type
+		Loop Parse (refresh = 2 && outer = 2) ? A_Clipboard : clip, "`n", "`r" ;store item's class, rarity, name, and base-type
 		{
 			If (refresh = 2 && outer = 2)
 			{
 				If (A_Index = 3)
 					item.name_copy := A_LoopField
-				If (A_Index = 4 && !InStr(A_LoopField, "---"))
+				If (A_Index = 4 && !V1InStr(A_LoopField, "---"))
 					item.itembase_copy := A_LoopField
 				Continue
 			}
-			If InStr(A_LoopField, "---") && (item.name != Lang_Trans("items_merc_warrant")) || (item.name = Lang_Trans("items_merc_warrant")) && (A_Index = 6)
+			If V1InStr(A_LoopField, "---") && (item.name != Lang_Trans("items_merc_warrant")) || (item.name = Lang_Trans("items_merc_warrant")) && (A_Index = 6)
 				Break
-			If InStr(A_LoopField, Lang_Trans("items_class"), 1)
-				item.class_copy := item.class := StrReplace(A_LoopField, Lang_Trans("items_class") " ") ;StrReplace(StrReplace(A_LoopField, "item class: "), " ", "_")
-			If InStr(A_LoopField, Lang_Trans("items_rarity"), 1)
-				item.rarity := StrReplace(A_LoopField, Lang_Trans("items_rarity") " ")
+			If V1InStr(A_LoopField, Lang_Trans("items_class"), 1)
+				item.class_copy := item.class := V1StrReplace(A_LoopField, Lang_Trans("items_class") " ") ;StrReplace(StrReplace(A_LoopField, "item class: "), " ", "_")
+			If V1InStr(A_LoopField, Lang_Trans("items_rarity"), 1)
+				item.rarity := V1StrReplace(A_LoopField, Lang_Trans("items_rarity") " ")
 			If (A_Index = 3) || !item.class && (A_Index = 2)
-				item.name := StrReplace(StrReplace(StrReplace(A_LoopField, "exceptional "), "superior "), "synthesised ") ;remove 'superior' and 'synthesised' from the name
+				item.name := V1StrReplace(V1StrReplace(V1StrReplace(A_LoopField, "exceptional "), "superior "), "synthesised ") ;remove 'superior' and 'synthesised' from the name
 			If (A_Index = 4) || !item.class && (A_Index = 3)
-				item.itembase := StrReplace(A_LoopField, "synthesised ") ;remove 'synthesised' from the base-type
+				item.itembase := V1StrReplace(A_LoopField, "synthesised ") ;remove 'synthesised' from the base-type
 			If (A_Index = 5) && (item.name = Lang_Trans("items_merc_warrant"))
 				item.name := A_LoopField, item.itembase := Lang_Trans("items_merc_warrant")
 		}
@@ -201,19 +202,19 @@ Iteminfo(refresh := 0) ; refresh: 1 to refresh it normally, 2 for clipboard pars
 
 	If (settings.general.lang_client = "english")
 		item.name_copy := item.name, item.itembase_copy := item.itembase
-	item.unid := InStr(clip, "`r`n" Lang_Trans("items_unidentified") "`r`n") ? 1 : 0, Clipboard := clipboard_copy ? clipboard_copy : Clipboard
-	Loop, Parse, % "name,itembase", `,
+	item.unid := V1InStr(clip, "`r`n" Lang_Trans("items_unidentified") "`r`n") ? 1 : 0, A_Clipboard := clipboard_copy ? clipboard_copy : A_Clipboard
+	Loop Parse "name,itembase", "`,"
 	{
-		While (SubStr(item[A_LoopField], 1, 1) = " ")
-			item[A_LoopField] := SubStr(item[A_LoopField], 2)
-		While ((SubStr(item[A_LoopField], 0) = " "))
-			item[A_LoopField] := SubStr(item[A_LoopField], 1, -1)
+		While (V1SubStr(item[A_LoopField], 1, 1) = " ")
+			item[A_LoopField] := V1SubStr(item[A_LoopField], 2)
+		While ((V1SubStr(item[A_LoopField], 0) = " "))
+			item[A_LoopField] := V1SubStr(item[A_LoopField], 1, -1)
 	}
 
-	If InStr(clip, Lang_Trans("items_quality") . " +")
-		item.quality := SubStr(clip, InStr(clip, Lang_Trans("items_quality") . " +") + StrLen(Lang_Trans("items_quality") . " +")), item.quality := SubStr(item.quality, 1, InStr(item.quality, "%") - 1)
-	Else If InStr(clip, Lang_Trans("items_quality2"))
-		item.quality := SubStr(clip, InStr(clip, Lang_Trans("items_quality2"))), item.quality := SubStr(item.quality, InStr(item.quality, "+") + 1), item.quality := SubStr(item.quality, 1, InStr(item.quality, "%") - 1)
+	If V1InStr(clip, Lang_Trans("items_quality") . " +")
+		item.quality := V1SubStr(clip, V1InStr(clip, Lang_Trans("items_quality") . " +") + StrLen(Lang_Trans("items_quality") . " +")), item.quality := V1SubStr(item.quality, 1, V1InStr(item.quality, "%") - 1)
+	Else If V1InStr(clip, Lang_Trans("items_quality2"))
+		item.quality := V1SubStr(clip, V1InStr(clip, Lang_Trans("items_quality2"))), item.quality := V1SubStr(item.quality, V1InStr(item.quality, "+") + 1), item.quality := V1SubStr(item.quality, 1, V1InStr(item.quality, "%") - 1)
 
 	If !item.itembase ;if base-type couldn't be directly determined from the first lines, derive it from the item's characteristics or database
 	{
@@ -221,26 +222,26 @@ Iteminfo(refresh := 0) ; refresh: 1 to refresh it normally, 2 for clipboard pars
 			item.itembase := item.name
 		Else If (settings.general.lang_client = "english") && (item.rarity = "magic")
 		{
-			Loop, Parse, % vars[(refresh = 2) ? "omnikey" : "iteminfo"].clipboard, `n, `r
+			Loop Parse vars[(refresh = 2) ? "omnikey" : "iteminfo"].clipboard, "`n", "`r"
 			{
-				If !RegExMatch(A_LoopField, "i)\{\s(master.crafted.|fractured.)*(prefix|suffix)")
+				If !V1RegExMatch(A_LoopField, "i)\{\s(master.crafted.|fractured.)*(prefix|suffix)")
 					Continue
-				If InStr(A_LoopField, "Prefix")
-					prefix := SubStr(A_LoopField, InStr(A_LoopField, """") + 1), prefix := SubStr(prefix, 1, InStr(prefix, """") - 1) . " "
-				Else If InStr(A_LoopField, "Suffix")
-					suffix := SubStr(A_LoopField, InStr(A_LoopField, """") + 1), suffix := " " . SubStr(suffix, 1, InStr(suffix, """") - 1)
+				If V1InStr(A_LoopField, "Prefix")
+					prefix := V1SubStr(A_LoopField, V1InStr(A_LoopField, "`"") + 1), prefix := V1SubStr(prefix, 1, V1InStr(prefix, "`"") - 1) . " "
+				Else If V1InStr(A_LoopField, "Suffix")
+					suffix := V1SubStr(A_LoopField, V1InStr(A_LoopField, "`"") + 1), suffix := " " . V1SubStr(suffix, 1, V1InStr(suffix, "`"") - 1)
 			}
-			item.itembase := StrReplace(StrReplace(item.name, prefix), suffix)
+			item.itembase := V1StrReplace(V1StrReplace(item.name, prefix), suffix)
 		}
-		Else If vars.poe_version && InStr(item.name, Lang_Trans("items_waystone"))
+		Else If vars.poe_version && V1InStr(item.name, Lang_Trans("items_waystone"))
 			item.itembase := Lang_Trans("items_waystone")
 		Else
 			For key in db.item_bases["_bases"]
-				If InStr(item.name, " " key, 1) || InStr(item.name, key " ", 1)
+				If V1InStr(item.name, " " key, 1) || V1InStr(item.name, key " ", 1)
 					item.itembase := (StrLen(key) > StrLen(item.itembase)) ? key : item.itembase
 	}
 
-	If InStr(item.itembase, Lang_Trans("items_waystone"))
+	If V1InStr(item.itembase, Lang_Trans("items_waystone"))
 		item.itembase := Lang_Trans("items_waystone")
 
 	If !vars.poe_version && (settings.general.lang_client != "english") && item.itembase ;try to get the English item-class on non-English clients (via base-item database)
@@ -249,21 +250,21 @@ Iteminfo(refresh := 0) ; refresh: 1 to refresh it normally, 2 for clipboard pars
 	If vars.poe_version && (settings.general.lang_client != "english") && item.class
 	{
 		item.class_loc := item.class
-		For key, array in vars.lang
-			If !InStr(key, "items_class_")
+		For key, v_array in vars.lang
+			If !V1InStr(key, "items_class_")
 				Continue
-			Else If LLK_HasVal(array, item.class)
+			Else If LLK_HasVal(v_array, item.class)
 			{
-				item.class := StrReplace(key, "items_class_")
+				item.class := V1StrReplace(key, "items_class_")
 				Break
 			}
 	}
 
 	For key, val in vars.lang ;get the English item-class for certain items that are not included in the database, e.g. heist items (via lang_XYZ)
-		If LLK_PatternMatch(key, "items_", ["heist"]) && !Blank(LLK_HasVal(val, item.class_copy))
-			item.class := LLK_StringCase(StrReplace(key, "items_"),, 1)
+		If LLK_PatternMatch(key, "items_", V1Array("heist")) && !Blank(LLK_HasVal(val, item.class_copy))
+			item.class := LLK_StringCase(V1StrReplace(key, "items_"),, 1)
 
-	If InStr(item.name, "cluster jewel") || InStr(item.itembase, "cluster jewel")
+	If V1InStr(item.name, "cluster jewel") || V1InStr(item.itembase, "cluster jewel")
 		item.class := "Cluster Jewels" ;override cluster jewels' item-class
 
 	If (refresh = 2)
@@ -290,49 +291,53 @@ Iteminfo(refresh := 0) ; refresh: 1 to refresh it normally, 2 for clipboard pars
 
 Iteminfo_Stats()
 {
-	local
 	global vars, settings, db
-
+	__dynamic := V1Map()
+	variation := block := class_best_combined := base_best_block := class_best_block := item_block_rel := natural_defense_stat := defense_flat := ""
+	stat_value := stat_augmented := v_number := text := v_string := defense_roll := item_combined_rel := phys_dmg := ""
+	pdps := ele_dmg := edps0 := chaos_dmg := cdps := speed := edps2 := edps3 := ""
+	edps1 := ""
 	clip := vars.iteminfo.clipboard, item := vars.iteminfo.item ;short-cut variables
-	vars.iteminfo.item.defenses := {} ;store item's defensive stats for item-comparison feature
+	vars.iteminfo.item.defenses := V1Map() ;store item's defensive stats for item-comparison feature
 	defenses := vars.iteminfo.item.defenses ;short-cut variable
-	Loop, Parse, clip, `n, `r ;get the raw defense values and store them
+	Loop Parse clip, "`n", "`r" ;get the raw defense values and store them
 	{
-		If InStr(A_LoopField, Lang_Trans("items_armour"))
-			defenses.armor := StrReplace(SubStr(A_LoopField, InStr(A_LoopField, ": ") + 2), " (augmented)")
-		If InStr(A_LoopField, Lang_Trans("items_evasion"))
-			defenses.evasion := StrReplace(SubStr(A_LoopField, InStr(A_LoopField, ": ") + 2), " (augmented)")
-		If InStr(A_LoopField, Lang_Trans("items_energy"))
-			defenses.energy := StrReplace(SubStr(A_LoopField, InStr(A_LoopField, ": ") + 2), " (augmented)")
-		If InStr(A_LoopField, Lang_Trans("items_ward"))
-			defenses.ward := StrReplace(SubStr(A_LoopField, InStr(A_LoopField, ": ") + 2), " (augmented)")
-		If InStr(A_LoopField, Lang_Trans("items_requirements"))
+		If V1InStr(A_LoopField, Lang_Trans("items_armour"))
+			defenses.armor := V1StrReplace(V1SubStr(A_LoopField, V1InStr(A_LoopField, ": ") + 2), " (augmented)")
+		If V1InStr(A_LoopField, Lang_Trans("items_evasion"))
+			defenses.evasion := V1StrReplace(V1SubStr(A_LoopField, V1InStr(A_LoopField, ": ") + 2), " (augmented)")
+		If V1InStr(A_LoopField, Lang_Trans("items_energy"))
+			defenses.energy := V1StrReplace(V1SubStr(A_LoopField, V1InStr(A_LoopField, ": ") + 2), " (augmented)")
+		If V1InStr(A_LoopField, Lang_Trans("items_ward"))
+			defenses.ward := V1StrReplace(V1SubStr(A_LoopField, V1InStr(A_LoopField, ": ") + 2), " (augmented)")
+		If V1InStr(A_LoopField, Lang_Trans("items_requirements"))
 			break
 	}
 
-	If InStr(clip, Lang_Trans("items_aps")) ;get the broad item-type (this influences which info will be included in the tooltip, e.g. dps, defense-comparisons, anoints, etc.)
+	If V1InStr(clip, Lang_Trans("items_aps")) ;get the broad item-type (this influences which info will be included in the tooltip, e.g. dps, defense-comparisons, anoints, etc.)
 		item.type := "attack"
 	Else If defenses.armor || defenses.evasion || defenses.energy || defenses.ward
 		item.type := "defense"
-	Else If InStr("rings,belts,amulets,", item.class) || InStr(item.class, "jewels")
+	Else If V1InStr("rings,belts,amulets,", item.class) || V1InStr(item.class, "jewels")
 		item.type := "jewelry"
 	Else item.type := ""
 
-	item.ilvl_max := "86", item.stats := {} ;list of stats that will later be listed in the optional base-info area of the tooltip
+	base_best_combined := item_combined := 0
+	item.ilvl_max := "86", item.stats := V1Map() ;list of stats that will later be listed in the optional base-info area of the tooltip
 	If !IsObject(db.item_bases)
 		DB_Load("item_bases")
 
-	For class, class_val in db.item_bases ;parse through the item-databases to get relevant information
+	For v_class, class_val in db.item_bases ;parse through the item-databases to get relevant information
 	{
-		If !item.itembase && !InStr(item.class, "heist") || !(settings.iteminfo.itembase || settings.iteminfo.affixinfo = 2)
+		If !item.itembase && !V1InStr(item.class, "heist") || !(settings.iteminfo.itembase || settings.iteminfo.affixinfo = 2)
 			Break
-		If (item.class = class)
+		If (item.class = v_class)
 		{
 			item.ilvl_max := class_val.HasKey("_ilvl_max") ? class_val["_ilvl_max"] : item.ilvl_max ;get class-specific max ilvl, e.g. gloves = 85
 			If (item.itembase = "two-toned boots") ;get the correct variation of two-toned boots
-				Loop, Parse, % "armor,evasion,energy", `,
+				Loop Parse "armor,evasion,energy", "`,"
 					If defenses[A_LoopField]
-						variation .= (variation ? "/" : "") . StrReplace(A_LoopField, "armor", "armour")
+						variation .= (variation ? "/" : "") . V1StrReplace(A_LoopField, "armor", "armour")
 
 			For subtype, subtype_val in class_val ;parse through the sub-types within the class, e.g. armour/evasion
 			{
@@ -347,28 +352,28 @@ Iteminfo_Stats()
 						item.tags := subtype_val[item.itembase]._tags.Clone()
 						For defense_stat, defense_value in subtype_val[item.itembase]
 						{
-							If InStr(defense_stat, "tag")
+							If V1InStr(defense_stat, "tag")
 								Continue
 							If (defense_stat = "block")
 							{
 								block := 1
 								continue
 							}
-							base_min_%defense_stat% := SubStr(defense_value, 1, InStr(defense_value, "-") - 1)
-							base_best_%defense_stat% := SubStr(defense_value, InStr(defense_value, "-") + 1)
-							base_best_combined += SubStr(defense_value, InStr(defense_value, "-") + 1)
-							class_best_%defense_stat% := class_val[defense_stat]._best
+							__dynamic["base_min_" defense_stat] := V1SubStr(defense_value, 1, V1InStr(defense_value, "-") - 1)
+							__dynamic["base_best_" defense_stat] := V1SubStr(defense_value, V1InStr(defense_value, "-") + 1)
+							base_best_combined += V1SubStr(defense_value, V1InStr(defense_value, "-") + 1)
+							__dynamic["class_best_" defense_stat] := class_val[defense_stat]._best
 							class_best_combined := subtype_val._best
-							item.stats[defense_stat] := {"base_min": base_min_%defense_stat%, "base_best": base_best_%defense_stat%, "class_best": class_best_%defense_stat%}
+							item.stats[defense_stat] := V1Map("base_min", __dynamic["base_min_" defense_stat], "base_best", __dynamic["base_best_" defense_stat], "class_best", __dynamic["class_best_" defense_stat])
 						}
 						If (item.stats.Count() = 2) ;if item has two types of defenses, also include combined stats (this will not be done for triple-defense items)
-							item.stats.combined := {"base_best": base_best_combined, "class_best": class_best_combined}
+							item.stats.combined := V1Map("base_best", base_best_combined, "class_best", class_best_combined)
 						If block ;include block stats for shields
 						{
 							base_best_block := subtype_val[item.itembase].block
 							class_best_block := class_val._best
 							item_block_rel := Format("{:0.0f}", base_best_block/class_best_block*100)
-							item.stats.block := {"base_best": base_best_block, "class_best": class_best_block, "relative": item_block_rel}
+							item.stats.block := V1Map("base_best", base_best_block, "class_best", class_best_block, "relative", item_block_rel)
 						}
 					}
 					Else item.tags := subtype_val._tags.Clone()
@@ -377,12 +382,12 @@ Iteminfo_Stats()
 					{
 						For attack_stat, attack_value in subtype_val
 						{
-							If InStr(attack_stat, "_")
+							If V1InStr(attack_stat, "_")
 								Continue
-							base_best_%attack_stat% := attack_value
-							class_best_%attack_stat% := class_val._best[attack_stat]
-							item_%attack_stat%_rel := Format("{:0.0f}", base_best_%attack_stat%/class_best_%attack_stat%*100)
-							item.stats[attack_stat] := {"base_best": base_best_%attack_stat%, "class_best": class_best_%attack_stat%, "relative": item_%attack_stat%_rel}
+							__dynamic["base_best_" attack_stat] := attack_value
+							__dynamic["class_best_" attack_stat] := class_val._best[attack_stat]
+							__dynamic["item_" attack_stat "_rel"] := Format("{:0.0f}", __dynamic["base_best_" attack_stat]/__dynamic["class_best_" attack_stat]*100)
+							item.stats[attack_stat] := V1Map("base_best", __dynamic["base_best_" attack_stat], "class_best", __dynamic["class_best_" attack_stat], "relative", __dynamic["item_" attack_stat "_rel"])
 						}
 					}
 
@@ -398,46 +403,46 @@ Iteminfo_Stats()
 	}
 	item_quality := defense_increased := 0
 
-	Loop, parse, clip, `n, `r ;parse quality and defense-stats
+	Loop Parse clip, "`n", "`r" ;parse quality and defense-stats
 	{
-		If InStr(A_LoopField, Lang_Trans("items_quality"))
-			item_quality := StrReplace(SubStr(A_LoopField, InStr(A_LoopField, ":") + 3), " (augmented)"), item_quality := StrReplace(item_quality, "%")
-		If InStr(A_LoopField, Lang_Trans("items_" natural_defense_stat))
+		If V1InStr(A_LoopField, Lang_Trans("items_quality"))
+			item_quality := V1StrReplace(V1SubStr(A_LoopField, V1InStr(A_LoopField, ":") + 3), " (augmented)"), item_quality := V1StrReplace(item_quality, "%")
+		If V1InStr(A_LoopField, Lang_Trans("items_" natural_defense_stat))
 		{
-			stat_value := StrReplace(A_LoopField, " (augmented)"), stat_value := SubStr(stat_value, InStr(stat_value, ":") + 2) ;stat-value as is (may include increases and flat added)
-			stat_augmented := InStr(A_LoopField, " (augmented)") ? 1 : 0 ;is value altered by quality or modifiers?
+			stat_value := V1StrReplace(A_LoopField, " (augmented)"), stat_value := V1SubStr(stat_value, V1InStr(stat_value, ":") + 2) ;stat-value as is (may include increases and flat added)
+			stat_augmented := V1InStr(A_LoopField, " (augmented)") ? 1 : 0 ;is value altered by quality or modifiers?
 		}
 	}
 
-	If (item.type = "defense") ;calculate the value of the base-percentile roll (the one that's re-rolled with sacred orbs)
+	If (item.type = "defense") && IsNumber(stat_value) && __dynamic["base_best_" natural_defense_stat] ;calculate the value of the base-percentile roll (the one that's re-rolled with sacred orbs)
 	{
 		If stat_augmented
 		{
-			If !InStr(clip, Lang_Trans("mods_qual_enchant")) ;check if quality actually affects defense-stat
+			If !V1InStr(clip, Lang_Trans("mods_qual_enchant")) ;check if quality actually affects defense-stat
 				stat_value /= (1 + item_quality/100)
-			Loop, Parse, % SubStr(clip, InStr(clip, Lang_Trans("items_ilevel"))), `n, `r ;parse flat and % increases
+			Loop Parse V1SubStr(clip, V1InStr(clip, Lang_Trans("items_ilevel"))), "`n", "`r" ;parse flat and % increases
 			{
-				number := "", text := ""
-				Loop, Parse, % Iteminfo_ModRangeRemove(A_LoopField)
-					number .= LLK_IsType(A_LoopField, "number") ? A_LoopField : "", text .= LLK_IsType(A_LoopField, "number") || InStr("()", A_LoopField) ? "" : A_LoopField
-				While (SubStr(text, 1, 1) = " ")
-					text := SubStr(text, 2)
-				While (SubStr(text, 0) = " ")
-					text := SubStr(text, 1, -1)
+				v_number := "", text := ""
+				Loop Parse Iteminfo_ModRangeRemove(A_LoopField)
+					v_number .= LLK_IsType(A_LoopField, "number") ? A_LoopField : "", text .= LLK_IsType(A_LoopField, "number") || V1InStr("()", A_LoopField) ? "" : A_LoopField
+				While (V1SubStr(text, 1, 1) = " ")
+					text := V1SubStr(text, 2)
+				While (V1SubStr(text, 0) = " ")
+					text := V1SubStr(text, 1, -1)
 
 				For key, val in vars.lang
 				{
-					If !InStr(key, "mods_" natural_defense_stat)
+					If !V1InStr(key, "mods_" natural_defense_stat)
 						Continue
-					string := ""
+					v_string := ""
 					For index, val1 in val
-						string .= val1
-					If (string = text)
+						v_string .= val1
+					If (v_string = text)
 					{
-						If InStr(key, "_flat")
-							defense_flat += number
-						Else If InStr(key, "_%")
-							defense_increased += number
+						If V1InStr(key, "_flat")
+							defense_flat += v_number
+						Else If V1InStr(key, "_%")
+							defense_increased += v_number
 					}
 				}
 			}
@@ -445,252 +450,256 @@ Iteminfo_Stats()
 			stat_value := Format("{:0.0f}", stat_value / defense_increased) ;divide stat-value by factor to get value without % increases
 			stat_value -= defense_flat ;subtract flat increases to get base value
 		}
-		defense_roll := stat_value/base_best_%natural_defense_stat%*100 ;how close is the given base-percentile to the perfect roll (e.g. 69%), in terms of absolute values
+		defense_roll := stat_value/__dynamic["base_best_" natural_defense_stat]*100 ;how close is the given base-percentile to the perfect roll (e.g. 69%), in terms of absolute values
 
 		For key, val in item.stats
 		{
 			If (key = "block") || (key = "combined")
 				continue
-			item_%key% := base_best_%key%*defense_roll/100
-			item_%key%_rel := val.relative := Format("{:0.0f}", item_%key%/class_best_%key%*100) ;how close is the given stat-keyue to the best-in-class?
-			item_%key% := Format("{:0.0f}", base_best_%key%*defense_roll/100)
-			If (item.stats.Count() >= 2)
+			__dynamic["item_" key] := __dynamic["base_best_" key]*defense_roll/100
+			__dynamic["item_" key "_rel"] := val.relative := Format("{:0.0f}", __dynamic["item_" key]/__dynamic["class_best_" key]*100) ;how close is the given stat-keyue to the best-in-class?
+			__dynamic["item_" key] := Format("{:0.0f}", __dynamic["base_best_" key]*defense_roll/100)
+			If item.stats.HasKey("combined") && class_best_combined
 			{
-				item_combined += item_%key% ;combined keyue of multiple stats
+				item_combined += __dynamic["item_" key] ;combined keyue of multiple stats
 				item_combined_rel := item.stats.combined.relative := Format("{:0.0f}", item_combined/class_best_combined*100) ;how close is the combined keyue to the combined best-in-class?
 			}
 		}
-		If (base_min_%natural_defense_stat% = base_best_%natural_defense_stat%)
+		If (__dynamic["base_min_" natural_defense_stat] = __dynamic["base_best_" natural_defense_stat])
 			item.base_percent := 100
-		Else item.base_percent := Format("{:0.0f}", (stat_value - base_min_%natural_defense_stat%)/(base_best_%natural_defense_stat% - base_min_%natural_defense_stat%)*100) ;base-percentile as calculated on trade
+		Else item.base_percent := Format("{:0.0f}", (stat_value - __dynamic["base_min_" natural_defense_stat])/(__dynamic["base_best_" natural_defense_stat] - __dynamic["base_min_" natural_defense_stat])*100) ;base-percentile as calculated on trade
 	}
 
 	If (item.quality >= 25)
 		vars.iteminfo.UI.cDivider := "ffd700" ;color of the dividing lines
-	Else vars.iteminfo.UI.cDivider := InStr(clip, "`r`n" Lang_Trans("items_corrupted") "`r`n", 1) ? "dc0000" : InStr(clip, "`r`n" Lang_Trans("items_mirrored") "`r`n", 1) ? "00cccc" : "e0e0e0"
+	Else vars.iteminfo.UI.cDivider := V1InStr(clip, "`r`n" Lang_Trans("items_corrupted") "`r`n", 1) ? "dc0000" : V1InStr(clip, "`r`n" Lang_Trans("items_mirrored") "`r`n", 1) ? "00cccc" : "e0e0e0"
 
-	If InStr(clip, Lang_Trans("items_aps")) ;calculate dps values if item is a weapon
+	If V1InStr(clip, Lang_Trans("items_aps")) ;calculate dps values if item is a weapon
 	{
-		phys_dmg := pdps := ele_dmg := ele_dmg1 := ele_dmg2 := ele_dmg3 := edps0 := chaos_dmg := cdps := speed := 0
-		Loop, Parse, clip, `n, `r
+		phys_dmg := pdps := ele_dmg := __dynamic["ele_dmg1"] := __dynamic["ele_dmg2"] := __dynamic["ele_dmg3"] := edps0 := chaos_dmg := cdps := speed := 0
+		Loop Parse clip, "`n", "`r"
 		{
-			If InStr(A_LoopField, Lang_Trans("items_phys_dmg"))
-				phys_dmg := SubStr(StrReplace(A_LoopField, " (augmented)"), InStr(A_LoopField, ":") + 2)
-			If InStr(A_LoopField, Lang_Trans("items_ele_dmg"))
+			If V1InStr(A_LoopField, Lang_Trans("items_phys_dmg"))
+				phys_dmg := V1SubStr(V1StrReplace(A_LoopField, " (augmented)"), V1InStr(A_LoopField, ":") + 2)
+			If V1InStr(A_LoopField, Lang_Trans("items_ele_dmg"))
 			{
-				ele_dmg := SubStr(StrReplace(A_LoopField, " (augmented)"), InStr(A_LoopField, ":") + 2)
-				Loop, Parse, ele_dmg, `,, % A_Space
-					ele_dmg%A_Index% := A_LoopField
+				ele_dmg := V1SubStr(V1StrReplace(A_LoopField, " (augmented)"), V1InStr(A_LoopField, ":") + 2)
+				Loop Parse ele_dmg, "`,", A_Space
+					__dynamic["ele_dmg" A_Index] := A_LoopField
 			}
-			If InStr(A_LoopField, Lang_Trans("items_chaos_dmg"))
-				chaos_dmg := SubStr(StrReplace(A_LoopField, " (augmented)"), InStr(A_LoopField, ":") + 2)
-			If InStr(A_LoopField, Lang_Trans("items_aps"))
+			If V1InStr(A_LoopField, Lang_Trans("items_chaos_dmg"))
+				chaos_dmg := V1SubStr(V1StrReplace(A_LoopField, " (augmented)"), V1InStr(A_LoopField, ":") + 2)
+			If V1InStr(A_LoopField, Lang_Trans("items_aps"))
 			{
-				speed := SubStr(StrReplace(A_LoopField, " (augmented)"), InStr(A_LoopField, ":") + 2)
+				speed := V1SubStr(V1StrReplace(A_LoopField, " (augmented)"), V1InStr(A_LoopField, ":") + 2)
 				break
 			}
 		}
 		If phys_dmg
 		{
-			Loop, Parse, phys_dmg, % "-"
-				phys%A_Index% := StrReplace(StrReplace(StrReplace(A_LoopField, " "), "."), ",")
-			pdps := Format("{:0.2f}", ((phys1+phys2)/2)*speed)
+			Loop Parse phys_dmg, "-"
+				__dynamic["phys" A_Index] := V1StrReplace(V1StrReplace(V1StrReplace(A_LoopField, " "), "."), ",")
+			pdps := Format("{:0.2f}", ((__dynamic["phys1"]+__dynamic["phys2"])/2)*speed)
 		}
 		If ele_dmg
 		{
 			edps2 := 0
 			edps3 := 0
-			Loop, Parse, ele_dmg1, % "-"
-				ele_dmg1_%A_Index% := StrReplace(StrReplace(StrReplace(A_LoopField, " "), "."), ",")
-			edps1 := ((ele_dmg1_1+ele_dmg1_2)/2)*speed
-			If ele_dmg2
+			Loop Parse __dynamic["ele_dmg1"], "-"
+				__dynamic["ele_dmg1_" A_Index] := V1StrReplace(V1StrReplace(V1StrReplace(A_LoopField, " "), "."), ",")
+			edps1 := ((__dynamic["ele_dmg1_1"]+__dynamic["ele_dmg1_2"])/2)*speed
+			If __dynamic["ele_dmg2"]
 			{
-				Loop, Parse, ele_dmg2, % "-"
-					ele_dmg2_%A_Index% := StrReplace(StrReplace(StrReplace(A_LoopField, " "), "."), ",")
-				edps2 := ((ele_dmg2_1+ele_dmg2_2)/2)*speed
+				Loop Parse __dynamic["ele_dmg2"], "-"
+					__dynamic["ele_dmg2_" A_Index] := V1StrReplace(V1StrReplace(V1StrReplace(A_LoopField, " "), "."), ",")
+				edps2 := ((__dynamic["ele_dmg2_1"]+__dynamic["ele_dmg2_2"])/2)*speed
 			}
-			If ele_dmg3
+			If __dynamic["ele_dmg3"]
 			{
-				Loop, Parse, ele_dmg3, % "-"
-					ele_dmg3_%A_Index% := StrReplace(StrReplace(StrReplace(A_LoopField, " "), "."), ",")
-				edps3 := ((ele_dmg3_1+ele_dmg3_2)/2)*speed
+				Loop Parse __dynamic["ele_dmg3"], "-"
+					__dynamic["ele_dmg3_" A_Index] := V1StrReplace(V1StrReplace(V1StrReplace(A_LoopField, " "), "."), ",")
+				edps3 := ((__dynamic["ele_dmg3_1"]+__dynamic["ele_dmg3_2"])/2)*speed
 			}
 			edps0 := Format("{:0.2f}", edps1 + edps2 + edps3)
 		}
 		If chaos_dmg
 		{
-			Loop, Parse, chaos_dmg, % "-"
-				chaos_dmg%A_Index% := StrReplace(StrReplace(StrReplace(A_LoopField, " "), "."), ",")
-			cdps := Format("{:0.2f}", ((chaos_dmg1+chaos_dmg2)/2)*speed)
+			Loop Parse chaos_dmg, "-"
+				__dynamic["chaos_dmg" A_Index] := V1StrReplace(V1StrReplace(V1StrReplace(A_LoopField, " "), "."), ",")
+			cdps := Format("{:0.2f}", ((__dynamic["chaos_dmg1"]+__dynamic["chaos_dmg2"])/2)*speed)
 		}
-		item.dps := {"total": Format("{:0.2f}", pdps + edps0 + cdps), "phys": pdps, "ele": edps0, "chaos": cdps, "speed": speed}
-		item.dps0 := {"cdps": cdps, "pdps": pdps, "edps": edps0, "speed": speed, "dps": pdps + edps0 + cdps} ;secondary object for dps-comparison that uses a very rigid format (ini-format)
+		item.dps := V1Map("total", Format("{:0.2f}", pdps + edps0 + cdps), "phys", pdps, "ele", edps0, "chaos", cdps, "speed", speed)
+		item.dps0 := V1Map("cdps", cdps, "pdps", pdps, "edps", edps0, "speed", speed, "dps", pdps + edps0 + cdps) ;secondary object for dps-comparison that uses a very rigid format (ini-format)
 	}
 }
 
 Iteminfo_Stats2()
 {
-	local
 	global vars, settings, db
-
-	clip := vars.iteminfo.clipboard, item := vars.iteminfo.item, defenses := {}, item.stats := {}, item.quality := item.sockets := 0
-	Loop, Parse, clip, `n, `r ;get certain values and store them
+	__dynamic := V1Map()
+	item := phys_dmg := pdps := ele_count := ele_dmg := edps0 := chaos_dmg := cdps := ""
+	speed := phys_inc := phys_rune_inc := check := breakpoint := dmg := edps2 := edps3 := ""
+	edps1 := defs := hybrid := v_number := text := line := v_string := ""
+	clip := vars.iteminfo.clipboard, item := vars.iteminfo.item, defenses := V1Map(), item.stats := V1Map(), item.quality := item.sockets := 0
+	Loop Parse clip, "`n", "`r" ;get certain values and store them
 	{
-		If InStr(A_LoopField, Lang_Trans("items_quality"))
-			item.quality := SubStr(A_LoopField, InStr(A_LoopField, ":") + 3), item.quality := StrReplace(StrReplace(item.quality, "%"), " (augmented)")
-		Else If InStr(A_LoopField, Lang_Trans("items_armour"))
-			defenses.armour := StrReplace(SubStr(A_LoopField, InStr(A_LoopField, ": ") + 2), " (augmented)")
-		Else If InStr(A_LoopField, Lang_Trans("items_evasion"))
-			defenses.evasion := StrReplace(SubStr(A_LoopField, InStr(A_LoopField, ": ") + 2), " (augmented)")
-		Else If InStr(A_LoopField, Lang_Trans("items_energy"))
-			defenses.energy := StrReplace(SubStr(A_LoopField, InStr(A_LoopField, ": ") + 2), " (augmented)")
-		Else If InStr(A_LoopField, Lang_Trans("items_ward"))
-			defenses.ward := StrReplace(SubStr(A_LoopField, InStr(A_LoopField, ": ") + 2), " (augmented)")
-		Else If InStr(A_LoopField, Lang_Trans("items_sockets"))
-			item.sockets := SubStr(A_LoopField, InStr(A_LoopField, ":") + 2), item.sockets := StrLen(StrReplace(item.sockets, " "))
-		Else If InStr(A_LoopField, Lang_Trans("items_level"))
+		If V1InStr(A_LoopField, Lang_Trans("items_quality"))
+			item.quality := V1SubStr(A_LoopField, V1InStr(A_LoopField, ":") + 3), item.quality := V1StrReplace(V1StrReplace(item.quality, "%"), " (augmented)")
+		Else If V1InStr(A_LoopField, Lang_Trans("items_armour"))
+			defenses.armour := V1StrReplace(V1SubStr(A_LoopField, V1InStr(A_LoopField, ": ") + 2), " (augmented)")
+		Else If V1InStr(A_LoopField, Lang_Trans("items_evasion"))
+			defenses.evasion := V1StrReplace(V1SubStr(A_LoopField, V1InStr(A_LoopField, ": ") + 2), " (augmented)")
+		Else If V1InStr(A_LoopField, Lang_Trans("items_energy"))
+			defenses.energy := V1StrReplace(V1SubStr(A_LoopField, V1InStr(A_LoopField, ": ") + 2), " (augmented)")
+		Else If V1InStr(A_LoopField, Lang_Trans("items_ward"))
+			defenses.ward := V1StrReplace(V1SubStr(A_LoopField, V1InStr(A_LoopField, ": ") + 2), " (augmented)")
+		Else If V1InStr(A_LoopField, Lang_Trans("items_sockets"))
+			item.sockets := V1SubStr(A_LoopField, V1InStr(A_LoopField, ":") + 2), item.sockets := StrLen(V1StrReplace(item.sockets, " "))
+		Else If V1InStr(A_LoopField, Lang_Trans("items_level"))
 			Break
 	}
 
-	If InStr(clip, Lang_Trans("items_aps"))
+	If V1InStr(clip, Lang_Trans("items_aps"))
 		item.type := "attack"
 	Else If defenses.armour || defenses.evasion || defenses.energy || defenses.ward
 		item.type := "defense"
-	Else If InStr("rings,belts,amulets,", item.class) || InStr(item.class, "jewels")
+	Else If V1InStr("rings,belts,amulets,", item.class) || V1InStr(item.class, "jewels")
 		item.type := "jewelry"
 	Else item.type := ""
 
 	If (item.type = "attack")
 	{
-		phys_dmg := pdps := ele_count := ele_dmg := ele_dmg1 := ele_dmg2 := ele_dmg3 := edps0 := chaos_dmg := cdps := speed := 0, phys_inc := phys_rune_inc := 0
-		For index, stat in ["phys", "crit", "speed", "dps"]
+		__dynamic["phys1"] := __dynamic["phys2"] := 0
+		phys_dmg := pdps := ele_count := ele_dmg := __dynamic["ele_dmg1"] := __dynamic["ele_dmg2"] := __dynamic["ele_dmg3"] := edps0 := chaos_dmg := cdps := speed := 0, phys_inc := phys_rune_inc := 0
+		For index, stat in V1Array("phys", "crit", "speed", "dps")
 			If !Blank(check := db.item_bases[item.class][item.itembase][stat])
-				item.stats[stat] := {"relative": check}
+				item.stats[stat] := V1Map("relative", check)
 
-		Loop, Parse, clip, `n, `r
+		Loop Parse clip, "`n", "`r"
 		{
 			If breakpoint
 			{
-				If InStr(A_LoopField, Lang_Trans("mods_phys_%"))
-					If InStr(A_LoopField, " (rune)")
-						phys_rune_inc += SubStr(A_LoopField, 1, InStr(A_LoopField, "%") - 1)
-					Else phys_inc += SubStr(A_LoopField, 1, InStr(A_LoopField, "%") - 1)
+				If V1InStr(A_LoopField, Lang_Trans("mods_phys_%"))
+					If V1InStr(A_LoopField, " (rune)")
+						phys_rune_inc += V1SubStr(A_LoopField, 1, V1InStr(A_LoopField, "%") - 1)
+					Else phys_inc += V1SubStr(A_LoopField, 1, V1InStr(A_LoopField, "%") - 1)
 				Continue
 			}
 
-			If InStr(A_LoopField, Lang_Trans("items_phys_dmg"))
-				phys_dmg := SubStr(LLK_StringReplace(A_LoopField, [[" (augmented)", ""], [Lang_Trans("items_dmg_minmax"), "-"]]), InStr(A_LoopField, ":") + 2)
-			Else If InStr(A_LoopField, Lang_Trans("items_chaos_dmg"))
+			If V1InStr(A_LoopField, Lang_Trans("items_phys_dmg"))
+				phys_dmg := V1SubStr(LLK_StringReplace(A_LoopField, V1Array(V1Array(" (augmented)", ""), V1Array(Lang_Trans("items_dmg_minmax"), "-"))), V1InStr(A_LoopField, ":") + 2)
+			Else If V1InStr(A_LoopField, Lang_Trans("items_chaos_dmg"))
 			{
-				chaos_dmg := SubStr(LLK_StringReplace(A_LoopField, [[" (augmented)", ""], [Lang_Trans("items_dmg_minmax"), "-"]]), InStr(A_LoopField, ":") + 2)
-				If InStr(chaos_dmg, "(")
-					chaos_dmg := SubStr(chaos_dmg, 1, InStr(chaos_dmg, "(") - 2)
+				chaos_dmg := V1SubStr(LLK_StringReplace(A_LoopField, V1Array(V1Array(" (augmented)", ""), V1Array(Lang_Trans("items_dmg_minmax"), "-"))), V1InStr(A_LoopField, ":") + 2)
+				If V1InStr(chaos_dmg, "(")
+					chaos_dmg := V1SubStr(chaos_dmg, 1, V1InStr(chaos_dmg, "(") - 2)
 			}
 			Else If Lang_Match(A_LoopField, vars.lang.items_dmg)
 			{
-				ele_dmg := SubStr(LLK_StringReplace(A_LoopField, [[" (augmented)", ""], [Lang_Trans("items_dmg_minmax"), "-"]]), InStr(A_LoopField, ":") + 2)
-				Loop, Parse, ele_dmg, `,
+				ele_dmg := V1SubStr(LLK_StringReplace(A_LoopField, V1Array(V1Array(" (augmented)", ""), V1Array(Lang_Trans("items_dmg_minmax"), "-"))), V1InStr(A_LoopField, ":") + 2)
+				Loop Parse ele_dmg, "`,"
 				{
-					If InStr(A_LoopField, "(")
-						dmg := SubStr(A_LoopField, 1, InStr(A_LoopField, "(") - 2)
-					ele_count += 1, ele_dmg%ele_count% := dmg
+					dmg := Trim(A_LoopField)
+					If V1InStr(A_LoopField, "(")
+						dmg := V1SubStr(A_LoopField, 1, V1InStr(A_LoopField, "(") - 2)
+					ele_count += 1, __dynamic["ele_dmg" ele_count] := dmg
 				}
 			}
-			Else If InStr(A_LoopField, Lang_Trans("items_aps"))
+			Else If V1InStr(A_LoopField, Lang_Trans("items_aps"))
 			{
-				speed := SubStr(StrReplace(A_LoopField, " (augmented)"), InStr(A_LoopField, ":") + 2)
+				speed := V1SubStr(V1StrReplace(A_LoopField, " (augmented)"), V1InStr(A_LoopField, ":") + 2)
 				breakpoint := A_Index
 			}
 
 		}
 		If phys_dmg
 		{
-			Loop, Parse, phys_dmg, % "-"
-				phys%A_Index% := StrReplace(StrReplace(StrReplace(A_LoopField, " "), "."), ",")
-			pdps := Format("{:0.2f}", ((phys1 + phys2)/2) * speed)
+			Loop Parse phys_dmg, "-"
+				__dynamic["phys" A_Index] := V1StrReplace(V1StrReplace(V1StrReplace(A_LoopField, " "), "."), ",")
+			pdps := Format("{:0.2f}", ((__dynamic["phys1"] + __dynamic["phys2"])/2) * speed)
 		}
 		If ele_dmg
 		{
 			edps2 := 0
 			edps3 := 0
-			Loop, Parse, ele_dmg1, % "-"
-				ele_dmg1_%A_Index% := StrReplace(StrReplace(StrReplace(A_LoopField, " "), "."), ",")
-			edps1 := ((ele_dmg1_1+ele_dmg1_2)/2)*speed
-			If ele_dmg2
+			Loop Parse __dynamic["ele_dmg1"], "-"
+				__dynamic["ele_dmg1_" A_Index] := V1StrReplace(V1StrReplace(V1StrReplace(A_LoopField, " "), "."), ",")
+			edps1 := ((__dynamic["ele_dmg1_1"]+__dynamic["ele_dmg1_2"])/2)*speed
+			If __dynamic["ele_dmg2"]
 			{
-				Loop, Parse, ele_dmg2, % "-"
-					ele_dmg2_%A_Index% := StrReplace(StrReplace(StrReplace(A_LoopField, " "), "."), ",")
-				edps2 := ((ele_dmg2_1+ele_dmg2_2)/2)*speed
+				Loop Parse __dynamic["ele_dmg2"], "-"
+					__dynamic["ele_dmg2_" A_Index] := V1StrReplace(V1StrReplace(V1StrReplace(A_LoopField, " "), "."), ",")
+				edps2 := ((__dynamic["ele_dmg2_1"]+__dynamic["ele_dmg2_2"])/2)*speed
 			}
-			If ele_dmg3
+			If __dynamic["ele_dmg3"]
 			{
-				Loop, Parse, ele_dmg3, % "-"
-					ele_dmg3_%A_Index% := StrReplace(StrReplace(StrReplace(A_LoopField, " "), "."), ",")
-				edps3 := ((ele_dmg3_1+ele_dmg3_2)/2)*speed
+				Loop Parse __dynamic["ele_dmg3"], "-"
+					__dynamic["ele_dmg3_" A_Index] := V1StrReplace(V1StrReplace(V1StrReplace(A_LoopField, " "), "."), ",")
+				edps3 := ((__dynamic["ele_dmg3_1"]+__dynamic["ele_dmg3_2"])/2)*speed
 			}
 			edps0 := Format("{:0.2f}", edps1 + edps2 + edps3)
 		}
 		If chaos_dmg
 		{
-			Loop, Parse, chaos_dmg, % "-"
-				chaos_dmg%A_Index% := StrReplace(StrReplace(StrReplace(A_LoopField, " "), "."), ",")
-			cdps := Format("{:0.2f}", ((chaos_dmg1+chaos_dmg2)/2)*speed)
+			Loop Parse chaos_dmg, "-"
+				__dynamic["chaos_dmg" A_Index] := V1StrReplace(V1StrReplace(V1StrReplace(A_LoopField, " "), "."), ",")
+			cdps := Format("{:0.2f}", ((__dynamic["chaos_dmg1"]+__dynamic["chaos_dmg2"])/2)*speed)
 		}
 
 		Loop 2
-			phys%A_Index% := Round((phys%A_Index% / ((100 + phys_inc + phys_rune_inc)/100)) / ((100 + item.quality)/100))
+			__dynamic["phys" A_Index] := V1Round((__dynamic["phys" A_Index] / ((100 + phys_inc + phys_rune_inc)/100)) / ((100 + item.quality)/100))
 
-		item.damage := {"phys": [Round((Round(phys1 * (100 + phys_inc)/100) + Round(phys2 * (100 + phys_inc)/100))/2 * (1 + Max(20, item.quality)/100) * speed)]}
-		Loop, % Max(RegExMatch(item.class, "i)quarterstav|two.hand|bow|talisman") ? 2 : 1, item.sockets)
-			item.damage.phys.Push(Round((phys1 * (100 + (A_Index * 18) + phys_inc)/100 + phys2 * (100 + (A_Index * 18) + phys_inc)/100)/2 * (1 + Max(20, item.quality)/100) * speed))
+		item.damage := V1Map("phys", V1Array(V1Round((V1Round(__dynamic["phys1"] * (100 + phys_inc)/100) + V1Round(__dynamic["phys2"] * (100 + phys_inc)/100))/2 * (1 + Max(20, item.quality)/100) * speed)))
+		Loop Max(V1RegExMatch(item.class, "i)quarterstav|two.hand|bow|talisman") ? 2 : 1, item.sockets)
+			item.damage.phys.Push(V1Round((__dynamic["phys1"] * (100 + (A_Index * 18) + phys_inc)/100 + __dynamic["phys2"] * (100 + (A_Index * 18) + phys_inc)/100)/2 * (1 + Max(20, item.quality)/100) * speed))
 
-		item.dps := {"total": Format("{:0.2f}", pdps + edps0 + cdps), "phys": pdps, "ele": edps0, "chaos": cdps, "speed": speed}
-		item.dps0 := {"cdps": cdps, "pdps": pdps, "edps": edps0, "speed": speed, "dps": pdps + edps0 + cdps} ;secondary object for dps-comparison that uses a very rigid format (ini-format)
+		item.dps := V1Map("total", Format("{:0.2f}", pdps + edps0 + cdps), "phys", pdps, "ele", edps0, "chaos", cdps, "speed", speed)
+		item.dps0 := V1Map("cdps", cdps, "pdps", pdps, "edps", edps0, "speed", speed, "dps", pdps + edps0 + cdps) ;secondary object for dps-comparison that uses a very rigid format (ini-format)
 	}
 	Else If (item.type = "defense")
 	{
-		For index, stat in ["AR", "EV", "ES", "HY", "BL"]
+		For index, stat in V1Array("AR", "EV", "ES", "HY", "BL")
 			If (check := db.item_bases[item.class][item.itembase][stat])
-				item.stats[stat] := {"relative": check}
+				item.stats[stat] := V1Map("relative", check)
 
-		defs := []
-		For index, val in ["armour", "evasion", "energy", "ward"]
+		defs := V1Array()
+		For index, val in V1Array("armour", "evasion", "energy", "ward")
 			If defenses[val]
-				defs.Push(val), %val%_flat := %val%_inc := 0, %val%_rune_flat := %val%_rune_inc := 0, hybrid .= (!hybrid ? "" : "_") val
+				defs.Push(val), __dynamic[val "_flat"] := __dynamic[val "_inc"] := 0, __dynamic[val "_rune_flat"] := __dynamic[val "_rune_inc"] := 0, hybrid .= (!hybrid ? "" : "_") val
 
-		Loop, Parse, % SubStr(clip, InStr(clip, Lang_Trans("items_ilevel"))), `n, `r ;parse flat and % increases
+		Loop Parse V1SubStr(clip, V1InStr(clip, Lang_Trans("items_ilevel"))), "`n", "`r" ;parse flat and % increases
 		{
-			number := "", text := "", line := A_LoopField
-			Loop, Parse, % Iteminfo_ModRangeRemove(A_LoopField)
-				number .= LLK_IsType(A_LoopField, "number") ? A_LoopField : "", text .= LLK_IsType(A_LoopField, "number") || InStr("()", A_LoopField) ? "" : A_LoopField
-			While (SubStr(text, 1, 1) = " ")
-				text := SubStr(text, 2)
-			While (SubStr(text, 0) = " ")
-				text := SubStr(text, 1, -1)
+			v_number := "", text := "", line := A_LoopField
+			Loop Parse Iteminfo_ModRangeRemove(A_LoopField)
+				v_number .= LLK_IsType(A_LoopField, "number") ? A_LoopField : "", text .= LLK_IsType(A_LoopField, "number") || V1InStr("()", A_LoopField) ? "" : A_LoopField
+			While (V1SubStr(text, 1, 1) = " ")
+				text := V1SubStr(text, 2)
+			While (V1SubStr(text, 0) = " ")
+				text := V1SubStr(text, 1, -1)
 
 			For key, val in vars.lang
 			{
 				For index, def in defs
 				{
-					If !InStr(key, "mods_" def) && !InStr(key, "mods_" hybrid) && (key != "mods_armour_evasion_energy_%")
+					If !V1InStr(key, "mods_" def) && !V1InStr(key, "mods_" hybrid) && (key != "mods_armour_evasion_energy_%")
 						Continue
-					string := ""
+					v_string := ""
 					For index, val1 in val
-						string .= val1
-					If (string = text)
+						v_string .= val1
+					If (v_string = text)
 					{
-						If InStr(line, " (rune)")
+						If V1InStr(line, " (rune)")
 						{
-							If InStr(key, "_flat")
-								%def%_rune_flat += number
-							Else If InStr(key, "_%")
-								%def%_rune_inc += number
+							If V1InStr(key, "_flat")
+								__dynamic[def "_rune_flat"] += v_number
+							Else If V1InStr(key, "_%")
+								__dynamic[def "_rune_inc"] += v_number
 						}
 						Else
-							If InStr(key, "_flat")
-								%def%_flat += number
-							Else If InStr(key, "_%")
-								%def%_inc += number
+							If V1InStr(key, "_flat")
+								__dynamic[def "_flat"] += v_number
+							Else If V1InStr(key, "_%")
+								__dynamic[def "_inc"] += v_number
 					}
 				}
 			}
@@ -699,80 +708,81 @@ Iteminfo_Stats2()
 		For index, def in defs
 		{
 			If item.quality
-				defenses[def] := Round(defenses[def] / (1 + item.quality/100))
-			defenses[def] := defenses[def] / (1 + (%def%_inc + %def%_rune_inc)/100)
+				defenses[def] := V1Round(defenses[def] / (1 + item.quality/100))
+			defenses[def] := defenses[def] / (1 + (__dynamic[def "_inc"] + __dynamic[def "_rune_inc"])/100)
 		}
 
-		item.defenses := {}
+		item.defenses := V1Map()
 		For index, def in defs
 		{
-			item.defenses[def] := [Round(defenses[def] * (%def%_inc + 100)/100 * (1 + Max(20, item.quality)/100))]
-			Loop, % Max(RegExMatch(item.class, "i)body.armour") ? 2 : 1, item.sockets)
-				item.defenses[def].Push(Round(defenses[def] * (%def%_inc + (100 + A_Index * 18))/100 * (1 + Max(20, item.quality)/100)))
+			item.defenses[def] := V1Array(V1Round(defenses[def] * (__dynamic[def "_inc"] + 100)/100 * (1 + Max(20, item.quality)/100)))
+			Loop Max(V1RegExMatch(item.class, "i)body.armour") ? 2 : 1, item.sockets)
+				item.defenses[def].Push(V1Round(defenses[def] * (__dynamic[def "_inc"] + (100 + A_Index * 18))/100 * (1 + Max(20, item.quality)/100)))
 		}
 	}
 
 	If (item.quality >= 25)
 		vars.iteminfo.UI.cDivider := "ffd700" ;color of the dividing lines
-	Else vars.iteminfo.UI.cDivider := InStr(clip, "`r`n" Lang_Trans("items_corrupted") "`r`n", 1) ? "dc0000" : InStr(clip, "`r`n" Lang_Trans("items_mirrored") "`r`n", 1) ? "00cccc" : "e0e0e0"
+	Else vars.iteminfo.UI.cDivider := V1InStr(clip, "`r`n" Lang_Trans("items_corrupted") "`r`n", 1) ? "dc0000" : V1InStr(clip, "`r`n" Lang_Trans("items_mirrored") "`r`n", 1) ? "00cccc" : "e0e0e0"
 }
 
 Iteminfo_Mods()
 {
-	local
 	global vars, settings, db
-
+	__dynamic := V1Map()
+	Parse := target := cluster_enchant := enchant := match := item_slot := offenses := defenses := ""
+	implicits := parse_comparison := compare := stats_item := loop1 := ""
 	clip := vars.iteminfo.clipboard, item := vars.iteminfo.item ;short-cut variables
-	clip2 := SubStr(clip, InStr(clip, Lang_Trans("items_ilevel"))) ;lower part of the in-game item-info
-	item.ilvl := SubStr(clip2, 1, InStr(clip2, "`r`n") - 1), item.ilvl := SubStr(item.ilvl, InStr(item.ilvl, ":") + 2)
-	clip2 := SubStr(clip2, InStr(clip2, "--`r`n") + 4)
-	item.implicits := [], item.implicits2 := [], item.anoint := ""
-	clip2 := LLK_StringCase(StrReplace(clip2, "`r`n", "|")) ;group lines that belong to a mod together
+	clip2 := V1SubStr(clip, V1InStr(clip, Lang_Trans("items_ilevel"))) ;lower part of the in-game item-info
+	item.ilvl := V1SubStr(clip2, 1, V1InStr(clip2, "`r`n") - 1), item.ilvl := V1SubStr(item.ilvl, V1InStr(item.ilvl, ":") + 2)
+	clip2 := V1SubStr(clip2, V1InStr(clip2, "--`r`n") + 4)
+	item.implicits := V1Array(), item.implicits2 := V1Array(), item.anoint := ""
+	clip2 := LLK_StringCase(V1StrReplace(clip2, "`r`n", "|")) ;group lines that belong to a mod together
 	itemcheck_parse := "(-.)|[]%" ;characters that indicate numerical values/strings
-	loop := 0 ;count affixes
+	v_loop := 0 ;count affixes
 
-	If item.itembase && InStr("crimson jewel, viridian jewel, cobalt jewel", item.itembase)
+	If item.itembase && V1InStr("crimson jewel, viridian jewel, cobalt jewel", item.itembase)
 		item.class := "base jewels"
 
-	Loop, Parse, clip2, | ;remove unnecessary item-info: implicits, crafted mods, etc.
+	Loop Parse clip2, "|" ;remove unnecessary item-info: implicits, crafted mods, etc.
 	{
 		If (A_Index = 1)
 			clip2 := ""
 
-		If Lang_Match(SubStr(A_LoopField, 1, InStr(A_LoopField, "`n") - 1), vars.lang.mods_cluster_enchant, 0) ;is the item a cluster jewel?
+		If Lang_Match(V1SubStr(A_LoopField, 1, V1InStr(A_LoopField, "`n") - 1), vars.lang.mods_cluster_enchant, 0) ;is the item a cluster jewel?
 		{
-			target := InStr(item.name, "cluster jewel") ? "name" : "itembase"
-			If InStr(item[target], "small")
-				item.cluster := {"type": "small", "min": 2, "max": -3, "optimal": -2} ;store cluster-related data
-			Else item.cluster := {"type": InStr(item[target], "medium") ? "medium" : "large"}, item.cluster.min := InStr(item[target], "medium") ? 4 : 8, item.cluster.max := InStr(item[target], "medium") ? -6 : -12, item.cluster.optimal := InStr(item[target], "medium") ? -5 : -8
-			Loop, Parse, A_LoopField
+			target := V1InStr(item.name, "cluster jewel") ? "name" : "itembase"
+			If V1InStr(item[target], "small")
+				item.cluster := V1Map("type", "small", "min", 2, "max", -3, "optimal", -2) ;store cluster-related data
+			Else item.cluster := V1Map("type", V1InStr(item[target], "medium") ? "medium" : "large"), item.cluster.min := V1InStr(item[target], "medium") ? 4 : 8, item.cluster.max := V1InStr(item[target], "medium") ? -6 : -12, item.cluster.optimal := V1InStr(item[target], "medium") ? -5 : -8
+			Loop Parse A_LoopField
 				If LLK_IsType(A_LoopField, "number")
 					item.cluster.passives .= (!item.cluster.passives ? "-" : "") A_LoopField ;store passive-count
 		}
 
-		If item.cluster.type && InStr(A_LoopField, Lang_Trans("mods_cluster_passive")) ;parse cluster enchant
+		If item.cluster.type && V1InStr(A_LoopField, Lang_Trans("mods_cluster_passive")) ;parse cluster enchant
 		{
-			Loop, Parse, A_LoopField, `n, `n
+			Loop Parse A_LoopField, "`n", "`n"
 			{
-				If (SubStr(A_LoopField, 1, 1) = "(") ;skip lines containing explanations
+				If (V1SubStr(A_LoopField, 1, 1) = "(") ;skip lines containing explanations
 					Continue
-				cluster_enchant .= (cluster_enchant = "") ? A_LoopField : "`n" A_LoopField, cluster_enchant := StrReplace(StrReplace(cluster_enchant, " (enchant)"), Lang_Trans("mods_cluster_passive") " ")
+				cluster_enchant .= (cluster_enchant = "") ? A_LoopField : "`n" A_LoopField, cluster_enchant := V1StrReplace(V1StrReplace(cluster_enchant, " (enchant)"), Lang_Trans("mods_cluster_passive") " ")
 			}
 			item.cluster.enchant := cluster_enchant
 		}
 
-		If InStr(A_LoopField, " (enchant)") && !IsObject(db.anoints)
+		If V1InStr(A_LoopField, " (enchant)") && !IsObject(db.anoints)
 			DB_Load("anoints")
 
-		If InStr(A_LoopField, " (enchant)") && Lang_Match(A_LoopField, vars.lang.mods_blight_enchant, 0) ;parse blight-anointments (amulet)
+		If V1InStr(A_LoopField, " (enchant)") && Lang_Match(A_LoopField, vars.lang.mods_blight_enchant, 0) ;parse blight-anointments (amulet)
 		{
-			item.implicits.Push(StrReplace(A_LoopField, " (enchant)"))
+			item.implicits.Push(V1StrReplace(A_LoopField, " (enchant)"))
 			If !settings.iteminfo.compare ;if item-comparison is turned off (comparison and base-info are mutually exclusive)
-				item.anoint .= (Blank(item.anoint) ? "" : ",") db.anoints.amulets[StrReplace(Lang_Trim(A_LoopField, vars.lang.mods_blight_enchant), " (enchant)")].recipe
+				item.anoint .= (Blank(item.anoint) ? "" : ",") db.anoints.amulets[V1StrReplace(Lang_Trim(A_LoopField, vars.lang.mods_blight_enchant), " (enchant)")].recipe
 		}
-		Else If InStr(A_LoopField, " (enchant)")
+		Else If V1InStr(A_LoopField, " (enchant)")
 		{
-			enchant := StrReplace(A_LoopField, " (enchant)")
+			enchant := V1StrReplace(A_LoopField, " (enchant)")
 			For index, o in db.anoints.rings
 				If LLK_HasVal(o.stats, enchant)
 				{
@@ -783,21 +793,20 @@ Iteminfo_Mods()
 				item.anoint := db.anoints.rings[index].recipe
 		}
 
-		If (LLK_PatternMatch(A_LoopField, "{ ", [Lang_Trans("items_implicit_vaal"), Lang_Trans("items_implicit_eater"), Lang_Trans("items_implicit_exarch")],,, 0)
-		|| ((InStr(clip, "`r`nSynthesised ", 1) || InStr(item.itembase, " Talisman", 1) && (item.rarity != Lang_Trans("items_unique"))) && InStr(A_LoopField, Lang_Trans("items_implicit")))) && !settings.iteminfo.compare
-			item.implicits.Push(StrReplace(A_LoopField, " (implicit)")) ;store implicits: eater, exarch, corruption, synthesis, rare talisman
+		If (LLK_PatternMatch(A_LoopField, "{ ", V1Array(Lang_Trans("items_implicit_vaal"), Lang_Trans("items_implicit_eater"), Lang_Trans("items_implicit_exarch")),,, 0) || ((V1InStr(clip, "`r`nSynthesised ", 1) || V1InStr(item.itembase, " Talisman", 1) && (item.rarity != Lang_Trans("items_unique"))) && V1InStr(A_LoopField, Lang_Trans("items_implicit")))) && !settings.iteminfo.compare
+			item.implicits.Push(V1StrReplace(A_LoopField, " (implicit)")) ;store implicits: eater, exarch, corruption, synthesis, rare talisman
 
-		If InStr(A_LoopField, "(implicit)") && settings.iteminfo.compare
-			item.implicits.Push(StrReplace(A_LoopField, " (implicit)")) ;store all implicits if league-start mode is enabled
+		If V1InStr(A_LoopField, "(implicit)") && settings.iteminfo.compare
+			item.implicits.Push(V1StrReplace(A_LoopField, " (implicit)")) ;store all implicits if league-start mode is enabled
 
-		If (SubStr(A_LoopField, 1, 1) != "{") || InStr(A_LoopField, " (implicit)") || InStr(A_LoopField, Lang_Trans("items_implicit")) || InStr(A_LoopField, "{ Allocated Crucible") ;don't include implicits or crucible info
+		If (V1SubStr(A_LoopField, 1, 1) != "{") || V1InStr(A_LoopField, " (implicit)") || V1InStr(A_LoopField, Lang_Trans("items_implicit")) || V1InStr(A_LoopField, "{ Allocated Crucible") ;don't include implicits or crucible info
 			Continue
 		clip2 .= A_LoopField "`n" ;rebuild the copied item-info without unnecessary lines
 	}
 
 	For key, val in item.implicits ;create list of implicits relevant for the item-comparison feature, and store it in a separate array
 	{
-		If InStr(val, Lang_Trans("items_implicit_vaal")) || InStr(val, Lang_Trans("items_implicit_eater")) || InStr(val, Lang_Trans("items_implicit_exarch"))
+		If V1InStr(val, Lang_Trans("items_implicit_vaal")) || V1InStr(val, Lang_Trans("items_implicit_eater")) || V1InStr(val, Lang_Trans("items_implicit_exarch"))
 			continue
 		item.implicits2.Push(val)
 	}
@@ -805,16 +814,16 @@ Iteminfo_Mods()
 	For key, val in item.implicits2 ;remove unnecessary implicit text, and trim certain phrases for space-efficiency
 	{
 		If (A_Index = 1)
-			item.implicits3 := []
-		Loop, Parse, val, `n
+			item.implicits3 := V1Array()
+		Loop Parse val, "`n"
 		{
-			If (SubStr(A_LoopField, 1, 1) = "{")
+			If (V1SubStr(A_LoopField, 1, 1) = "{")
 				continue
 
-			parse := (SubStr(A_LoopField, 1, 1) = " ") ? SubStr(A_LoopField, 2) : A_LoopField
-			While InStr(parse, "  ")
-				parse := StrReplace(parse, "  ", " ")
-			parse := StrReplace(parse, "`n ", "`n"), parse := Lang_Trim(parse, vars.lang.mods_blight_enchant)
+			parse := (V1SubStr(A_LoopField, 1, 1) = " ") ? V1SubStr(A_LoopField, 2) : A_LoopField
+			While V1InStr(parse, "  ")
+				parse := V1StrReplace(parse, "  ", " ")
+			parse := V1StrReplace(parse, "`n ", "`n"), parse := Lang_Trim(parse, vars.lang.mods_blight_enchant)
 			item.implicits3.Push(parse)
 		}
 	}
@@ -822,139 +831,139 @@ Iteminfo_Mods()
 
 	If item.cluster.enchant ;parse cluster info, and trim certain phrases for space-efficiency
 	{
-		Loop, Parse, % item.cluster.enchant
+		Loop Parse item.cluster.enchant
 		{
 			If (A_Index = 1)
 				item.cluster.enchant := ""
-			If IsNumber(A_LoopField) || InStr("+%", A_LoopField)
+			If IsNumber(A_LoopField) || V1InStr("+%", A_LoopField)
 				continue
 			item.cluster.enchant .= A_LoopField
 		}
-		While InStr(item.cluster.enchant, "  ")
-			item.cluster.enchant := StrReplace(item.cluster.enchant, "  ", " ")
-		item.cluster.enchant := StrReplace(item.cluster.enchant, "`n ", "`n"), item.cluster.enchant := Lang_Trim(item.cluster.enchant, vars.lang.mods_cluster_remove, "`n")
+		While V1InStr(item.cluster.enchant, "  ")
+			item.cluster.enchant := V1StrReplace(item.cluster.enchant, "  ", " ")
+		item.cluster.enchant := V1StrReplace(item.cluster.enchant, "`n ", "`n"), item.cluster.enchant := Lang_Trim(item.cluster.enchant, vars.lang.mods_cluster_remove, "`n")
 		For index, val in vars.lang.mods_cluster_replace
-			If InStr(item.cluster.enchant, val)
+			If V1InStr(item.cluster.enchant, val)
 			{
-				item.cluster.enchant := LLK_StringCase(StrReplace(item.cluster.enchant, val, vars.lang.mods_cluster_replace[index + 1]))
+				item.cluster.enchant := LLK_StringCase(V1StrReplace(item.cluster.enchant, val, vars.lang.mods_cluster_replace[index + 1]))
 				Break
 			}
 		If Lang_Match(item.cluster.enchant, vars.lang.mods_cluster_replace_res, 0)
-			item.cluster.enchant := StrReplace(item.cluster.enchant, vars.lang.mods_cluster_replace_res.1)
-		While (SubStr(item.cluster.enchant, 1, 1) = " ")
-			item.cluster.enchant := SubStr(item.cluster.enchant, 2)
+			item.cluster.enchant := V1StrReplace(item.cluster.enchant, vars.lang.mods_cluster_replace_res.1)
+		While (V1SubStr(item.cluster.enchant, 1, 1) = " ")
+			item.cluster.enchant := V1SubStr(item.cluster.enchant, 2)
 	}
 
-	Loop, Parse, clip2, `n ;remove tooltips from item-info
+	Loop Parse clip2, "`n" ;remove tooltips from item-info
 	{
 		If (A_Index = 1)
 			clip2 := ""
-		If (SubStr(A_LoopField, 1, 1) = "(")
+		If (V1SubStr(A_LoopField, 1, 1) = "(")
 			continue
 		clip2 .= A_LoopField "`n"
 	}
 
-	While (SubStr(clip2, 0) = "`n") ;remove white-space at the end
-		clip2 := SubStr(clip2, 1, -1)
+	While (V1SubStr(clip2, 0) = "`n") ;remove white-space at the end
+		clip2 := V1SubStr(clip2, 1, -1)
 
 	If settings.iteminfo.compare ;parse the item's info if league-start mode is enabled
 	{
 		For slot, val in vars.iteminfo.compare.slots ;determine which item-slot the given item belongs in
 		{
-			If (slot = "mainhand" || slot = "offhand") && InStr(clip, "attacks per second: ")
-				item_slot := InStr(vars.iteminfo.compare.slots.offhand.equipped, "speed=") ? "mainhand,offhand" : "mainhand"
-			If (slot = "offhand") && (InStr(clip, "item class: shield") || InStr(clip, "item class: quiver"))
+			If (slot = "mainhand" || slot = "offhand") && V1InStr(clip, "attacks per second: ")
+				item_slot := V1InStr(vars.iteminfo.compare.slots.offhand.equipped, "speed=") ? "mainhand,offhand" : "mainhand"
+			If (slot = "offhand") && (V1InStr(clip, "item class: shield") || V1InStr(clip, "item class: quiver"))
 				item_slot := "offhand"
-			If InStr(clip, InStr(slot, "ring") ? "item class: " SubStr(slot, 1, -1) : "item class: " slot)
-				item_slot := InStr(slot, "ring") ? "ring1,ring2" : slot
+			If V1InStr(clip, V1InStr(slot, "ring") ? "item class: " V1SubStr(slot, 1, -1) : "item class: " slot)
+				item_slot := V1InStr(slot, "ring") ? "ring1,ring2" : slot
 		}
 		;create a list of summarized stats for the given item
 		offenses := "dps=" item.dps.total "`npdps=" item.dps.phys "`nedps=" item.dps.ele "`ncdps=" item.dps.chaos "`nspeed=" item.dps.speed "`n"
 		For key, val in item.defenses
-			defenses .= key "="val "`n"
+			defenses .= key "=" val "`n"
 		For key, val in item.implicits2
 			implicits .= val "`n"
 		;this variable stores a list with dps and defense stats which has a fixed structure for easy comparison
-		parse_comparison := (item.type != "attack") ? Iteminfo_Compare(implicits defenses StrReplace(StrReplace(clip2, " (fractured"), " (crafted)"), item.type) : Iteminfo_Compare(offenses StrReplace(clip2, " (fractured)"))
+		parse_comparison := (item.type != "attack") ? Iteminfo_Compare(implicits defenses V1StrReplace(V1StrReplace(clip2, " (fractured"), " (crafted)"), item.type) : Iteminfo_Compare(offenses V1StrReplace(clip2, " (fractured)"))
 
 		compare := vars.iteminfo.compare ;short-cut variable
-		compare.items := [], compare.items.0 := {}, compare.items.1 := {} ;store up to 3 items here (index 0 = looted item, index 1 = inventory-slot 1, index 2 = inventory-slot 2)
-		If InStr(item_slot, ",")
-			compare.items.2 := {}
+		compare.items := V1Array(), compare.items.0 := V1Map(), compare.items.1 := V1Map() ;store up to 3 items here (index 0 = looted item, index 1 = inventory-slot 1, index 2 = inventory-slot 2)
+		If V1InStr(item_slot, ",")
+			compare.items.2 := V1Map()
 
-		Loop, Parse, parse_comparison, `n ;parse the list, read the individual stats, and declare variables
+		Loop Parse parse_comparison, "`n" ;parse the list, read the individual stats, and declare variables
 		{
-			parse := SubStr(A_LoopField, 1, InStr(A_LoopField, "=") - 1)
-			%parse% := SubStr(A_LoopField, InStr(A_LoopField, "=") + 1) ;declare variable, e.g. to_maximum_life := 100
-			compare.items.0[parse] := %parse%
-			%parse%_1 := 0 ;set variable of first comparison-slot to 0, e.g. to_maximum_life_1 := 0
+			parse := V1SubStr(A_LoopField, 1, V1InStr(A_LoopField, "=") - 1)
+			__dynamic[parse] := V1SubStr(A_LoopField, V1InStr(A_LoopField, "=") + 1) ;declare variable, e.g. to_maximum_life := 100
+			compare.items.0[parse] := __dynamic[parse]
+			__dynamic[parse "_1"] := 0 ;set variable of first comparison-slot to 0, e.g. to_maximum_life_1 := 0
 			compare.items.1[parse] := 0
-			If InStr(item_slot, ",")
-				%parse%_2 := 0, compare.items.2[parse] := 0 ;set variable of potential second comparison-slot to 0
+			If V1InStr(item_slot, ",")
+				__dynamic[parse "_2"] := 0, compare.items.2[parse] := 0 ;set variable of potential second comparison-slot to 0
 			stats_item .= parse "," ;list stats that are present on the item
 		}
 		compare.items.0.stats := stats_item, compare.items.slots := item_slot
 
-		Loop, Parse, item_slot, `, ;read individual stats for all currently equipped items in the target slots
+		Loop Parse item_slot, "`," ;read individual stats for all currently equipped items in the target slots
 		{
-			loop := A_Index
+			v_loop := A_Index
 			For key, val in vars.iteminfo.compare.slots[A_LoopField].equipped
 			{
-				%key%_%loop% := val ;declare variable, e.g. to_maximum_life_1 := 100 ("_n" denoting the n-th currently equipped item, e.g. ring1)
-				compare.items[loop][key] := %key%_%loop%
-				If (%key% = "")
+				__dynamic[key "_" v_loop] := val ;declare variable, e.g. to_maximum_life_1 := 100 ("_n" denoting the n-th currently equipped item, e.g. ring1)
+				compare.items[v_loop][key] := __dynamic[key "_" v_loop]
+				If (__dynamic[key] = "")
 				{
-					%key% := 0 ;if the looted item doesn't have this stat, set its variable to 0
+					__dynamic[key] := 0 ;if the looted item doesn't have this stat, set its variable to 0
 					compare.items.0[key] := 0
 				}
-				stats_equipped_%loop% .= key "," ;list stats that are present on the item
+				__dynamic["stats_equipped_" v_loop] .= key "," ;list stats that are present on the item
 			}
-			compare.items[loop].stats := stats_equipped_%loop%
+			compare.items[v_loop].stats := __dynamic["stats_equipped_" v_loop]
 		}
 
-		compare.losses := [] ;store comparisons between item and equipped items
-		Loop, % loop ;loop n times (n = number of target slots)
+		compare.losses := V1Array() ;store comparisons between item and equipped items
+		Loop v_loop ;loop n times (n = number of target slots)
 		{
 			loop1 := A_Index
-			losses_%A_Index% := {} ;store stat losses/gains for given slot here
-			Loop, Parse, stats_equipped_%A_Index%, `, ;parse the stats on item in slot n
+			__dynamic["losses_" A_Index] := V1Map() ;store stat losses/gains for given slot here
+			Loop Parse __dynamic["stats_equipped_" A_Index], "`," ;parse the stats on item in slot n
 			{
 				If (A_LoopField = "")
 					Continue
-				If (%A_LoopField%_%loop1% - %A_LoopField% != "") ;store the difference in stat-value in an array
-					losses_%loop1%[A_LoopField] := (%A_LoopField%_%loop1% - %A_LoopField% = 0) ? (%A_LoopField%_%loop1% - %A_LoopField%) : (%A_LoopField%_%loop1% - %A_LoopField%) * (-1)
+				If IsNumber(__dynamic[A_LoopField "_" loop1]) && IsNumber(__dynamic[A_LoopField]) ;store the difference in stat-value in an array
+					__dynamic["losses_" loop1][A_LoopField] := __dynamic[A_LoopField] - __dynamic[A_LoopField "_" loop1]
 			}
-			vars.iteminfo.compare.losses.Push(losses_%A_Index%)
+			vars.iteminfo.compare.losses.Push(__dynamic["losses_" A_Index])
 		}
 	}
 
-	clip2 := StrReplace(clip2, "`n{", "|{") ;group lines that belong to a single affix together
+	clip2 := V1StrReplace(clip2, "`n{", "|{") ;group lines that belong to a single affix together
 	vars.iteminfo.clipboard2 := clip2
 }
 
 Iteminfo_Mods2()
 {
-	local
 	global vars, settings
 
+	clip2 := affix_group := ""
 	clip := vars.iteminfo.clipboard, item := vars.iteminfo.item
-	clip2 := SubStr(clip, InStr(clip, Lang_Trans("items_ilevel"))), item.ilvl := SubStr(clip2, 1, InStr(clip2, "`r`n") - 1), item.ilvl := SubStr(item.ilvl, InStr(item.ilvl, ":") + 2)
-	clip2 := SubStr(clip2, InStr(clip2, "--`r`n") + 4), clip2 := Trim(LLK_StringCase(clip2), " `r`n")
-	clip2 := StrReplace(clip2, "`r`n", "|")
+	clip2 := V1SubStr(clip, V1InStr(clip, Lang_Trans("items_ilevel"))), item.ilvl := V1SubStr(clip2, 1, V1InStr(clip2, "`r`n") - 1), item.ilvl := V1SubStr(item.ilvl, V1InStr(item.ilvl, ":") + 2)
+	clip2 := V1SubStr(clip2, V1InStr(clip2, "--`r`n") + 4), clip2 := Trim(LLK_StringCase(clip2), " `r`n")
+	clip2 := V1StrReplace(clip2, "`r`n", "|")
 
-	Loop, Parse, clip2, |, % " "
+	Loop Parse clip2, "|", " "
 	{
 		If (A_Index = 1)
 			clip2 := ""
-		If clip2 && InStr(A_LoopField, "---")
+		If clip2 && V1InStr(A_LoopField, "---")
 			Break
-		If (!InStr(A_LoopField, "{") || InStr(A_LoopField, Lang_Trans("items_implicit")) || InStr(A_LoopField, Lang_Trans("items_implicit_corrupt")) || InStr(A_LoopField, Lang_Trans("items_implicit_anoint"))) || LLK_PatternMatch(A_LoopField, "", ["rune)", "implicit)", "---", "enchant)"])
+		If (!V1InStr(A_LoopField, "{") || V1InStr(A_LoopField, Lang_Trans("items_implicit")) || V1InStr(A_LoopField, Lang_Trans("items_implicit_corrupt")) || V1InStr(A_LoopField, Lang_Trans("items_implicit_anoint"))) || LLK_PatternMatch(A_LoopField, "", V1Array("rune)", "implicit)", "---", "enchant)"))
 			Continue
-		Loop, Parse, A_LoopField, `n, % " "
+		Loop Parse A_LoopField, "`n", " "
 		{
 			If (A_Index = 1)
 				affix_group := ""
-			If (SubStr(A_LoopField, 1, 1) != "(")
+			If (V1SubStr(A_LoopField, 1, 1) != "(")
 				affix_group .= (!affix_group ? "" : "`n") A_LoopField
 		}
 		clip2 .= (!clip2 ? "" : "|") affix_group
@@ -965,16 +974,28 @@ Iteminfo_Mods2()
 
 Iteminfo_GUI()
 {
-	local
 	global vars, settings, db
 	static toggle := 0
-
-	toggle := !toggle, GUI_name := "iteminfo" toggle, clip := vars.iteminfo.clipboard, clip2 := vars.iteminfo.clipboard2, item := vars.iteminfo.item, UI := vars.iteminfo.UI ;short-cut variables
-	Gui, %GUI_name%: New, -DPIScale -Caption +LastFound +AlwaysOnTop +ToolWindow +Border HWNDiteminfo +E0x02000000 +E0x00080000 ;the last two styles reduce flashing by using double-buffering and bottom-to-top rendering
-	Gui, %GUI_name%: Margin, 0, 0
-	Gui, %GUI_name%: Color, Black
-	Gui, %GUI_name%: Font, % "cWhite s"settings.iteminfo.fSize, % vars.system.font
-	hwnd_old := vars.hwnd.iteminfo.main, vars.hwnd.iteminfo := {"main": iteminfo, "inverted_mods": {}}
+	__dynamic := V1Map()
+	all_dps := filler := dps_added := filler_width := Parse := style := text := label := ""
+	unique := stats_present := stat_order := v_loop := decimals := loop_count := life_width := width := ""
+	width_override := rank := color := color1 := v_type := tCheck := tier := boss_type := ""
+	copy := highlight := hwnd := text_x := text_y := text_w := text_h := height := ""
+	x := y := main_text := check_x := check_y := check_w := check_h := hwnd_itemchecker_cluster_text := ""
+	divider := outer_loopfield := v_mod := name := affix_type := search_class := ilvl := tag_check := ""
+	tags := check_rolls := minimum_rolls := maximum_rolls := tier_override := max_tier := item_tags := iTier := ""
+	v_max := modMinRoll := modMaxRoll := count := v_min := regex := max_tier0 := highlights := ""
+	color_t := text_check := invert_check := rolls := rolls_val := rolls_max := valid_rolls := min_roll := ""
+	max_roll := first := last := replace := mod_text := check := range := roll_percent := ""
+	affixinfo := drop_tier := segments := sFiller := wDrop := hDrop := roll_stats_val := roll_stats_max := ""
+	roll_stats_average := w := h := hwnd_roll_percent_total_back := colors := v_object := sockets := xPos := ""
+	yPos := ""
+	toggle := !toggle, v_GUI_name := "iteminfo" toggle, clip := vars.iteminfo.clipboard, clip2 := vars.iteminfo.clipboard2, item := vars.iteminfo.item, UI := vars.iteminfo.UI ;short-cut variables
+	v_iteminfo := LLKGui.New(v_GUI_name, "-DPIScale -Caption +LastFound +AlwaysOnTop +ToolWindow +Border  +E0x02000000 +E0x00080000") ;the last two styles reduce flashing by using double-buffering and bottom-to-top rendering
+	LLKGui.Margin(v_GUI_name, 0, 0)
+	LLKGui.Color(v_GUI_name, "Black")
+	LLKGui.Font(v_GUI_name, "cWhite s" settings.iteminfo.fSize, vars.system.font)
+	hwnd_old := vars.hwnd.iteminfo.main, vars.hwnd.iteminfo := V1Map("main", v_iteminfo, "inverted_mods", V1Map())
 
 	If !IsObject(db.item_bases)
 		DB_Load("item_bases")
@@ -986,9 +1007,9 @@ Iteminfo_GUI()
 	If (item.type = "attack") && !settings.iteminfo.compare ;create top-area with DPS values if item is weapon
 	{
 		all_dps := item.dps.phys "," item.dps.ele "," item.dps.chaos
-		Sort, all_dps, D`, N
+		all_dps := Sort(all_dps, "D`, N")
 		filler := 0, dps_added := 0, filler_width := UI.segments - 6 ;filler_width used to set the width of a (potentially) very wide empty cell ;default = 4 segments
-		Loop, Parse, all_dps, `,
+		Loop Parse all_dps, "`,"
 		{
 			If !A_LoopField
 			{
@@ -996,22 +1017,22 @@ Iteminfo_GUI()
 				Continue
 			}
 			dps_added += 1, style := (dps_added = 1) ? "xs Section" : "ys"
-			text := (item.dps.chaos = A_LoopField) ? Round(item.dps.chaos, 1) : (item.dps.ele = A_LoopField) ? Round(item.dps.ele, (item.dps.ele < 1000 ? 1 : 0)) : Round(item.dps.phys, (item.dps.phys < 1000 ? 1 : 0)) ;text for the cell
+			text := (item.dps.chaos = A_LoopField) ? V1Round(item.dps.chaos, 1) : (item.dps.ele = A_LoopField) ? V1Round(item.dps.ele, (item.dps.ele < 1000 ? 1 : 0)) : V1Round(item.dps.phys, (item.dps.phys < 1000 ? 1 : 0)) ;text for the cell
 			label := (item.dps.chaos = A_LoopField) ? "chaos" : (item.dps.ele = A_LoopField) ? "allres" : "phys" ;icon for the cell
 			If !filler
 			{
-				Gui, %GUI_name%: Add, Text, % style " Right Border w"filler_width*UI.wSegment " h"UI.hSegment, % Lang_Trans("iteminfo_dps") " " ;add the filler cell
+				LLKGui.Add(v_GUI_name, "Text", style " Right Border w" filler_width*UI.wSegment " h" UI.hSegment, Lang_Trans("iteminfo_dps") " ") ;add the filler cell
 				style := "ys", filler := 1
 			}
 			If !vars.pics.iteminfo[label]
 				vars.pics.iteminfo[label] := LLK_ImageCache("img\GUI\item info\" label ".png",, UI.hSegment - 2)
-			Gui, %GUI_name%: Add, Picture, % style " Border BackgroundTrans", % "HBitmap:*" vars.pics.iteminfo[label] ;icon for the dmg-type
-			Gui, %GUI_name%: Add, Text, % "ys Center Border w"UI.wSegment " h"UI.hSegment, % text ;dmg-text
+			LLKGui.Add(v_GUI_name, "Picture", style " Border BackgroundTrans", "HBitmap:*" vars.pics.iteminfo[label]) ;icon for the dmg-type
+			LLKGui.Add(v_GUI_name, "Text", "ys Center Border w" UI.wSegment " h" UI.hSegment, text) ;dmg-text
 		}
 		If !vars.pics.iteminfo.damage
 			vars.pics.iteminfo.damage := LLK_ImageCache("img\GUI\item info\damage.png",, UI.hSegment - 2)
-		Gui, %GUI_name%: Add, Picture, % "ys Border Center BackgroundTrans", % "HBitmap:*" vars.pics.iteminfo.damage ;total-dps icon
-		Gui, %GUI_name%: Add, Text, % "ys Center Border w"UI.wSegment " h"UI.hSegment, % (item.dps.total < 1000) ? Format("{:0.1f}", item.dps.total) : Format("{:0.0f}", item.dps.total) ;total-dps text
+		LLKGui.Add(v_GUI_name, "Picture", "ys Border Center BackgroundTrans", "HBitmap:*" vars.pics.iteminfo.damage) ;total-dps icon
+		LLKGui.Add(v_GUI_name, "Text", "ys Center Border w" UI.wSegment " h" UI.hSegment, (item.dps.total < 1000) ? Format("{:0.1f}", item.dps.total) : Format("{:0.0f}", item.dps.total)) ;total-dps text
 	}
 
 	;///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1019,7 +1040,7 @@ Iteminfo_GUI()
 	;////////////////////////////////////////// base-info / league-start area
 
 	losses := vars.iteminfo.compare.losses, compare := vars.iteminfo.compare
-	qual_scaling := vars.poe_version && (settings.iteminfo.qual_scaling && !unique && InStr("attack,defense", item.type) && (item.defenses.Count() || item.damage.Count())) ? 1 : 0
+	qual_scaling := vars.poe_version && (settings.iteminfo.qual_scaling && !unique && V1InStr("attack,defense", item.type) && (item.defenses.Count() || item.damage.Count())) ? 1 : 0
 	If (settings.iteminfo.itembase && ((item.rarity != Lang_Trans("items_unique") || item.anoint) || (item.type = "defense" && IsNumber(item.base_percent)))) || settings.iteminfo.compare
 	{
 		If !settings.iteminfo.compare ;if league-start mode is disabled, add base-item info
@@ -1028,18 +1049,18 @@ Iteminfo_GUI()
 			{
 				Case "attack": ;tooltip shows how close an item's phys-dmg, crit, and attack-speed are to the best-in-class item
 					stats_present := "phys,crit,speed," (vars.poe_version ? "dps," : "")
-					phys_text := item.stats.phys.relative "%", phys_text := (phys_text = "%") ? "0%" : phys_text
-					crit_text := item.stats.crit.relative "%"
-					speed_text := item.stats.speed.relative "%"
-					dps_text := item.stats.dps.relative "%"
+					__dynamic["phys_text"] := item.stats.phys.relative "%", __dynamic["phys_text"] := (__dynamic["phys_text"] = "%") ? "0%" : __dynamic["phys_text"]
+					__dynamic["crit_text"] := item.stats.crit.relative "%"
+					__dynamic["speed_text"] := item.stats.speed.relative "%"
+					__dynamic["dps_text"] := item.stats.dps.relative "%"
 				Case "defense": ;tooltip shows how close an item's defense and block values are to the best-in-class item
 					stat_order := vars.poe_version ? "AR,EV,ES,HY" : "armour,evasion,energy,ward,combined,block"
-					For index, val in StrSplit(stat_order, ",")
+					For index, val in V1Split(stat_order, ",")
 						If (val = "block")
-							%val%_text := item.stats.block.base_best "/" item.stats.block.class_best
-						Else %val%_text := item.stats[val].relative "%", %val%_text := (%val%_text = "%") ? "0%" : %val%_text
+							__dynamic[val "_text"] := item.stats.block.base_best "/" item.stats.block.class_best
+						Else __dynamic[val "_text"] := item.stats[val].relative "%", __dynamic[val "_text"] := (__dynamic[val "_text"] = "%") ? "0%" : __dynamic[val "_text"]
 
-					Loop, Parse, stat_order, `,
+					Loop Parse stat_order, "`,"
 					{
 						For key, val in item.stats
 							If (key = A_LoopField)
@@ -1048,7 +1069,7 @@ Iteminfo_GUI()
 					stats_present .= vars.poe_version ? "" : ","
 				Default:
 					stats_present := ""
-					If (item.anoint != "") && !InStr(vars.iteminfo.clipboard, "`r`n" Lang_Trans("items_corrupted") "`r`n")
+					If (item.anoint != "") && !V1InStr(vars.iteminfo.clipboard, "`r`n" Lang_Trans("items_corrupted") "`r`n")
 						stats_present := item.anoint ","
 			}
 			If (item.rarity = Lang_Trans("items_unique")) && !item.anoint
@@ -1057,25 +1078,25 @@ Iteminfo_GUI()
 
 		If (item.class != "base jewels") ;exclude base/generic jewels
 		{
-			Loop, % settings.iteminfo.compare ? losses.Count() : 1 ;if league-start mode is enabled, create up to two tooltip areas (one per potential comarison, e.g. ring 1 & 2, mainhand & offhand)
+			Loop settings.iteminfo.compare ? losses.Count() : 1 ;if league-start mode is enabled, create up to two tooltip areas (one per potential comarison, e.g. ring 1 & 2, mainhand & offhand)
 			{
-				loop := A_Index
+				v_loop := A_Index
 				If settings.iteminfo.compare
 				{
 					Switch item.type
 					{
 						Case "attack":
 							stat_order := "cdps,pdps,edps,speed,dps" ;for attack items, every dps-type and attack-speed will be compared
-							Loop, Parse, stat_order, `,
+							Loop Parse stat_order, "`,"
 							{
 								If (A_Index = 1)
 									stats_present := ""
-								If (compare.items.0[A_LoopField] != 0) || (compare.items[loop][A_LoopField] != 0) ;display comparison of the given stat if it's present on either weapon
+								If (compare.items.0[A_LoopField] != 0) || (compare.items[v_loop][A_LoopField] != 0) ;display comparison of the given stat if it's present on either weapon
 									stats_present .= A_LoopField ","
 							}
-							Loop, Parse, stats_present, `,
+							Loop Parse stats_present, "`,"
 							{
-								%A_LoopField%_difference := "" ;difference between the items' values, e.g. +100, -50, etc.
+								__dynamic[A_LoopField "_difference"] := "" ;difference between the items' values, e.g. +100, -50, etc.
 								If (A_LoopField = "")
 									continue
 								Switch A_LoopField
@@ -1091,63 +1112,63 @@ Iteminfo_GUI()
 									Case "dps":
 										label := "damage"
 								}
-								If losses[loop].HasKey(A_LoopField) ;the given stat is present on both items, and the difference is not 0
+								If losses[v_loop].HasKey(A_LoopField) ;the given stat is present on both items, and the difference is not 0
 								{
 									decimals := (A_LoopField = "speed") ? 0.2 : 0.0 ;how many decimals to display
-									parse := compare.items[loop][A_LoopField] ? Format("{:0.0f}", (losses[loop][A_LoopField] / compare.items[loop][A_LoopField]) * 100) : Format("{:"decimals "f}", (losses[loop][A_LoopField]))
-									%A_LoopField%_text := (losses[loop][A_LoopField] > 0) ? parse : -parse
-									%A_LoopField%_text .= compare.items[loop][A_LoopField] ? "%" : "" ;if the equipped item has more than 0 of the stat, the difference was stored as a percentage
-									%A_LoopField%_difference := parse ;store the raw value separately to determine color later
-									losses[loop][A_LoopField] := "" ;this object will be parsed again later to calculate non-dps losses, so this loss has to be cleared
+									parse := compare.items[v_loop][A_LoopField] ? Format("{:0.0f}", (losses[v_loop][A_LoopField] / compare.items[v_loop][A_LoopField]) * 100) : Format("{:" decimals "f}", (losses[v_loop][A_LoopField]))
+									__dynamic[A_LoopField "_text"] := (losses[v_loop][A_LoopField] > 0) ? parse : -parse
+									__dynamic[A_LoopField "_text"] .= compare.items[v_loop][A_LoopField] ? "%" : "" ;if the equipped item has more than 0 of the stat, the difference was stored as a percentage
+									__dynamic[A_LoopField "_difference"] := parse ;store the raw value separately to determine color later
+									losses[v_loop][A_LoopField] := "" ;this object will be parsed again later to calculate non-dps losses, so this loss has to be cleared
 								}
-								Else If !losses[loop].HasKey(A_LoopField) && (InStr(compare.items.0.stats, A_LoopField) && compare.items.0[A_LoopField]) ;only the looted item has the stat
+								Else If !losses[v_loop].HasKey(A_LoopField) && (V1InStr(compare.items.0.stats, A_LoopField) && compare.items.0[A_LoopField]) ;only the looted item has the stat
 								{
 									decimals := (A_LoopField = "speed") ? 0.2 : 0.0
-									parse := Format("{:"decimals "f}", compare.items.0[A_LoopField])
-									%A_LoopField%_text := parse
-									%A_LoopField%_difference := parse
+									parse := Format("{:" decimals "f}", compare.items.0[A_LoopField])
+									__dynamic[A_LoopField "_text"] := parse
+									__dynamic[A_LoopField "_difference"] := parse
 								}
 							}
 						Default:
 							stat_order := "chaos,fire,lightning,cold,life" ;for defense items, every resist and flat life will be compared
-							Loop, Parse, stat_order, `,
+							Loop Parse stat_order, "`,"
 							{
 								If (A_Index = 1)
 									stats_present := ""
-								If (InStr(compare.items.0.stats, "to_"A_LoopField "_resistance") && compare.items.0["to_"A_LoopField "_resistance"]) || (InStr(compare.items[loop].stats, "to_" A_LoopField "_resistance") && compare.items[loop]["to_"A_LoopField "_resistance"])
+								If (V1InStr(compare.items.0.stats, "to_" A_LoopField "_resistance") && compare.items.0["to_" A_LoopField "_resistance"]) || (V1InStr(compare.items[v_loop].stats, "to_" A_LoopField "_resistance") && compare.items[v_loop]["to_" A_LoopField "_resistance"])
 									stats_present .= A_LoopField ","
-								Else If (InStr(compare.items.0.stats, "to_maximum_" A_LoopField) && !InStr(compare.items.0.stats, "to_maximum_" A_LoopField "_")) || (InStr(compare.items[loop].stats, "to_maximum_" A_LoopField) && !InStr(compare.items[loop].stats, "to_maximum_" A_LoopField "_"))
+								Else If (V1InStr(compare.items.0.stats, "to_maximum_" A_LoopField) && !V1InStr(compare.items.0.stats, "to_maximum_" A_LoopField "_")) || (V1InStr(compare.items[v_loop].stats, "to_maximum_" A_LoopField) && !V1InStr(compare.items[v_loop].stats, "to_maximum_" A_LoopField "_"))
 									stats_present .= A_LoopField ","
 							}
 
-							Loop, Parse, stats_present, `,
+							Loop Parse stats_present, "`,"
 							{
-								%A_LoopField%_difference := ""
+								__dynamic[A_LoopField "_difference"] := ""
 								If (A_LoopField = "")
 									continue
-								If losses[loop].HasKey("to_"A_LoopField "_resistance") ;the res-stat is present on both items
+								If losses[v_loop].HasKey("to_" A_LoopField "_resistance") ;the res-stat is present on both items
 								{
-									%A_LoopField%_text := (losses[loop]["to_"A_LoopField "_resistance"] > 0) ? losses[loop]["to_"A_LoopField "_resistance"] : -losses[loop]["to_"A_LoopField "_resistance"]
-									%A_LoopField%_difference := losses[loop]["to_"A_LoopField "_resistance"]
-									losses[loop]["to_"A_LoopField "_resistance"] := ""
+									__dynamic[A_LoopField "_text"] := (losses[v_loop]["to_" A_LoopField "_resistance"] > 0) ? losses[v_loop]["to_" A_LoopField "_resistance"] : -losses[v_loop]["to_" A_LoopField "_resistance"]
+									__dynamic[A_LoopField "_difference"] := losses[v_loop]["to_" A_LoopField "_resistance"]
+									losses[v_loop]["to_" A_LoopField "_resistance"] := ""
 								}
 								;res-stat is only present on looted item
-								Else If !losses[loop].HasKey("to_"A_LoopField "_resistance") && (InStr(compare.items.0.stats, "to_"A_LoopField "_resistance") && compare.items.0["to_"A_LoopField "_resistance"])
+								Else If !losses[v_loop].HasKey("to_" A_LoopField "_resistance") && (V1InStr(compare.items.0.stats, "to_" A_LoopField "_resistance") && compare.items.0["to_" A_LoopField "_resistance"])
 								{
-									%A_LoopField%_text := compare.items.0["to_"A_LoopField "_resistance"]
-									%A_LoopField%_difference := compare.items.0["to_"A_LoopField "_resistance"]
+									__dynamic[A_LoopField "_text"] := compare.items.0["to_" A_LoopField "_resistance"]
+									__dynamic[A_LoopField "_difference"] := compare.items.0["to_" A_LoopField "_resistance"]
 								}
 
-								If losses[loop].HasKey("to_maximum_"A_LoopField) && !losses[loop].HasKey("to_maximum_"A_LoopField "_") ;both items have flat life
+								If losses[v_loop].HasKey("to_maximum_" A_LoopField) && !losses[v_loop].HasKey("to_maximum_" A_LoopField "_") ;both items have flat life
 								{
-									%A_LoopField%_text := (losses[loop]["to_maximum_"A_LoopField] > 0) ? losses[loop]["to_maximum_"A_LoopField] : -losses[loop]["to_maximum_"A_LoopField]
-									%A_LoopField%_difference := losses[loop]["to_maximum_"A_LoopField]
-									losses[loop]["to_maximum_"A_LoopField] := ""
+									__dynamic[A_LoopField "_text"] := (losses[v_loop]["to_maximum_" A_LoopField] > 0) ? losses[v_loop]["to_maximum_" A_LoopField] : -losses[v_loop]["to_maximum_" A_LoopField]
+									__dynamic[A_LoopField "_difference"] := losses[v_loop]["to_maximum_" A_LoopField]
+									losses[v_loop]["to_maximum_" A_LoopField] := ""
 								}
-								Else If !losses[loop].HasKey("to_maximum_"A_LoopField) && (InStr(compare.items.0.stats, "to_maximum_"A_LoopField) && compare.items.0["to_maximum_"A_LoopField]) ;only looted item has flat life
+								Else If !losses[v_loop].HasKey("to_maximum_" A_LoopField) && (V1InStr(compare.items.0.stats, "to_maximum_" A_LoopField) && compare.items.0["to_maximum_" A_LoopField]) ;only looted item has flat life
 								{
-									%A_LoopField%_text := compare.items.0["to_maximum_"A_LoopField]
-									%A_LoopField%_difference := compare.items.0["to_maximum_"A_LoopField]
+									__dynamic[A_LoopField "_text"] := compare.items.0["to_maximum_" A_LoopField]
+									__dynamic[A_LoopField "_difference"] := compare.items.0["to_maximum_" A_LoopField]
 								}
 							}
 					}
@@ -1156,8 +1177,8 @@ Iteminfo_GUI()
 				loop_count := !settings.iteminfo.compare ? LLK_InStrCount(stats_present, ",") + 1 : LLK_InStrCount(stats_present, ",")
 				stats_present := "filler," stats_present ;add a filler cell
 
-				If InStr(stats_present, "life") ;if flat life is part of the comparison, determine if its cell needs more space (2- vs 3-digit value)
-					life_width := (life_difference > 99 || life_difference < -99) ? 0.25 : 0
+				If V1InStr(stats_present, "life") ;if flat life is part of the comparison, determine if its cell needs more space (2- vs 3-digit value)
+					life_width := (__dynamic["life_difference"] > 99 || __dynamic["life_difference"] < -99) ? 0.25 : 0
 				Else life_width := 0
 
 				;determine cell-widths for different scenarios
@@ -1180,7 +1201,7 @@ Iteminfo_GUI()
 				}
 
 				filler := ""
-				Loop, Parse, stats_present, `,, %A_Space% ;go through every stat and create the necessary cells
+				Loop Parse stats_present, "`,", A_Space ;go through every stat and create the necessary cells
 				{
 					If (A_LoopField = "")
 						continue
@@ -1189,12 +1210,12 @@ Iteminfo_GUI()
 						style := (filler = "") ? "xs Section" : "ys"
 						If settings.iteminfo.compare ;filler-text for league-start mode
 						{
-							If InStr(compare.items.slots, ",") ;for rings, change ring1 and ring2 to l-ring and r-ring
-								parse := (loop = 1) ? StrReplace(SubStr(compare.items.slots, 1, InStr(compare.items.slots, ",") - 1), "ring1", "l-ring") " " : StrReplace(SubStr(compare.items.slots, InStr(compare.items.slots, ",") + 1), "ring2", "r-ring") " "
+							If V1InStr(compare.items.slots, ",") ;for rings, change ring1 and ring2 to l-ring and r-ring
+								parse := (v_loop = 1) ? V1StrReplace(V1SubStr(compare.items.slots, 1, V1InStr(compare.items.slots, ",") - 1), "ring1", "l-ring") " " : V1StrReplace(V1SubStr(compare.items.slots, V1InStr(compare.items.slots, ",") + 1), "ring2", "r-ring") " "
 							Else parse := compare.items.slots " "
 						}
 						Else parse := Lang_Trans("iteminfo_base") " " ;filler-text for base-item info
-						Gui, %GUI_name%: Add, Text, % style " Border Right BackgroundTrans w"filler_width " h"UI.hSegment, % parse
+						LLKGui.Add(v_GUI_name, "Text", style " Border Right BackgroundTrans w" filler_width " h" UI.hSegment, parse)
 						filler := 1
 						Continue
 					}
@@ -1202,26 +1223,24 @@ Iteminfo_GUI()
 					If (item.anoint != "")
 						width_override := width*2.5
 					Else width_override := (A_LoopField = "life") ? width + UI.wSegment*life_width : width
-					style := (filler = 1) ? "ys h"UI.hSegment " w"width_override : "xs Section h"UI.hSegment " w"width_override
+					style := (filler = 1) ? "ys h" UI.hSegment " w" width_override : "xs Section h" UI.hSegment " w" width_override
 					filler := 1
 
 					If (item.anoint != "") ;add oil-name to cell and determine highlight-color
-						%A_LoopField%_text := db.anoints.oils[A_LoopField]
-						, rank := 14 - A_LoopField, rank := (rank >= 6) ? 6 : rank
-						, color := (rank = 0) ? "White" : settings.iteminfo.colors_tier[rank]
-					Else color := !vars.poe_version && (item.stats[A_LoopField].base_best = item.stats[A_LoopField].class_best) || vars.poe_version && (%A_LoopField%_text = "100%") ? settings.iteminfo.colors_tier.1 : "404040"
+						__dynamic[A_LoopField "_text"] := db.anoints.oils[A_LoopField] , rank := 14 - A_LoopField, rank := (rank >= 6) ? 6 : rank , color := (rank = 0) ? "White" : settings.iteminfo.colors_tier[rank]
+					Else color := !vars.poe_version && (item.stats[A_LoopField].base_best = item.stats[A_LoopField].class_best) || vars.poe_version && (__dynamic[A_LoopField "_text"] = "100%") ? settings.iteminfo.colors_tier.1 : "404040"
 
-					If (%A_LoopField%_difference != "")
+					If (__dynamic[A_LoopField "_difference"] != "")
 					{
-						If (%A_LoopField%_difference >= 1)
+						If (__dynamic[A_LoopField "_difference"] >= 1)
 							color := settings.iteminfo.colors_tier.2
-						If (%A_LoopField%_difference >= 11)
+						If (__dynamic[A_LoopField "_difference"] >= 11)
 							color := settings.iteminfo.colors_tier.1
-						If (%A_LoopField%_difference = 0)
+						If (__dynamic[A_LoopField "_difference"] = 0)
 							color := "Black"
-						If (%A_LoopField%_difference < 0)
+						If (__dynamic[A_LoopField "_difference"] < 0)
 							color := settings.iteminfo.colors_tier.5
-						If (%A_LoopField%_difference <= -11)
+						If (__dynamic[A_LoopField "_difference"] <= -11)
 							color := settings.iteminfo.colors_tier.6
 					}
 
@@ -1238,38 +1257,38 @@ Iteminfo_GUI()
 						Else label := (A_LoopField = "armour" || A_LoopField = "AR") ? "armor" : (A_LoopField = "energy" || A_LoopField = "ES") ? "energy" : (vars.poe_version ? (A_LoopField = "EV" ? "evasion" : "block") : A_LoopField)
 
 						If (A_LoopField = "combined" || A_LoopField = "HY")
-							label := InStr(stats_present, vars.poe_version ? "AR,EV" : "armour,evasion") ? "armor_evasion" : InStr(stats_present, vars.poe_version ? "AR,ES" : "armour,energy") ? "armor_energy" : "evasion_energy"
+							label := V1InStr(stats_present, vars.poe_version ? "AR,EV" : "armour,evasion") ? "armor_evasion" : V1InStr(stats_present, vars.poe_version ? "AR,ES" : "armour,energy") ? "armor_energy" : "evasion_energy"
 					}
 
 					If (item.anoint = "")
 					{
 						If !vars.pics.iteminfo[label]
 							vars.pics.iteminfo[label] := LLK_ImageCache("img\GUI\item info\" label ".png",, UI.hSegment-2)
-						Gui, %GUI_name%: Add, Picture, % "ys Border BackgroundTrans", % "HBitmap:*" vars.pics.iteminfo[label]
+						LLKGui.Add(v_GUI_name, "Picture", "ys Border BackgroundTrans", "HBitmap:*" vars.pics.iteminfo[label])
 						;Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Border BackgroundBlack", 0
 					}
 
-					color1 := (color = "White") ? "Red" : InStr("Black, 404040", color) ? "White" : "Black"
-					Gui, %GUI_name%: Add, Text, % style " Border Center BackgroundTrans c"color1 " h"UI.hSegment, % %A_LoopField%_text
-					Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Border range0-100 BackgroundBlack c"color, % !settings.iteminfo.compare && (item.anoint = "") ? item.stats[A_LoopField].relative : 100
+					color1 := (color = "White") ? "Red" : V1InStr("Black, 404040", color) ? "White" : "Black"
+					LLKGui.Add(v_GUI_name, "Text", style " Border Center BackgroundTrans c" color1 " h" UI.hSegment, __dynamic[A_LoopField "_text"])
+					LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Border range0-100 BackgroundBlack c" color, !settings.iteminfo.compare && (item.anoint = "") ? item.stats[A_LoopField].relative : 100)
 				}
 
 				If settings.iteminfo.compare ;for league-start mode, add an additional area with losses/wins, e.g. suppression, flat dmg on armour, etc.
 				{
-					For key, value in losses[loop]
+					For key, value in losses[v_loop]
 					{
-						If (value = "" || value >= 0) || (item.type = "attack" && key = "increased_attack_speed") || (Iteminfo_ModHighlight(StrReplace(key, "_", " "), 0, 0) < 1) ;&& Iteminfo_ModHighlight(StrReplace(key, "_", " "), 0, 1) < 1)
+						If (value = "" || value >= 0) || (item.type = "attack" && key = "increased_attack_speed") || (Iteminfo_ModHighlight(V1StrReplace(key, "_", " "), 0, 0) < 1) ;&& Iteminfo_ModHighlight(StrReplace(key, "_", " "), 0, 1) < 1)
 							continue
-						parse := StrReplace(key, "adds_to_")
-						If (SubStr(parse, 1, 10) = "chance_to_") || (SubStr(parse, 1, 10) = "increased_") || (SubStr(parse, 1, 8) = "reduced_")
+						parse := V1StrReplace(key, "adds_to_")
+						If (V1SubStr(parse, 1, 10) = "chance_to_") || (V1SubStr(parse, 1, 10) = "increased_") || (V1SubStr(parse, 1, 8) = "reduced_")
 							parse := "%_" parse
 						value *= (value < 0) ? -1 : 1
-						If InStr(value, ".")
+						If V1InStr(value, ".")
 							value := Format("{:0.2f}", value)
-						Gui, %GUI_name%: Add, Text, % "xs Section w"UI.wSegment*UI.segments " h"UI.hSegment " Border Center BackgroundTrans c"settings.iteminfo.colors_tier.5, % InStr(parse, "%") ? value StrReplace(parse, "_", " ") : value " " StrReplace(parse, "_", " ") ;add actual text label
-						Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Section Disabled Border BackgroundBlack w"UI.wSegment*UI.segments " h"UI.hSegment, 0
+						LLKGui.Add(v_GUI_name, "Text", "xs Section w" UI.wSegment*UI.segments " h" UI.hSegment " Border Center BackgroundTrans c" settings.iteminfo.colors_tier.5, V1InStr(parse, "%") ? value V1StrReplace(parse, "_", " ") : value " " V1StrReplace(parse, "_", " ")) ;add actual text label
+						LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Section Disabled Border BackgroundBlack w" UI.wSegment*UI.segments " h" UI.hSegment, 0)
 					}
-					Gui, %GUI_name%: Add, Progress, % "xs Section Disabled Background646464 w"UI.wSegment*UI.segments " h"UI.hDivider*2.5, 0
+					LLKGui.Add(v_GUI_name, "Progress", "xs Section Disabled Background646464 w" UI.wSegment*UI.segments " h" UI.hDivider*2.5, 0)
 				}
 				Else
 				{
@@ -1277,22 +1296,22 @@ Iteminfo_GUI()
 					{
 						If !vars.pics.iteminfo.defense
 							vars.pics.iteminfo.defense := LLK_ImageCache("img\GUI\item info\defense.png",, UI.hSegment - 2)
-						Gui, %GUI_name%: Add, Picture, % "ys Border BackgroundTrans", % "HBitmap:*" vars.pics.iteminfo.defense
-						Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Border BackgroundBlack", 0
+						LLKGui.Add(v_GUI_name, "Picture", "ys Border BackgroundTrans", "HBitmap:*" vars.pics.iteminfo.defense)
+						LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Border BackgroundBlack", 0)
 						color := (item.base_percent >= 99) ? settings.iteminfo.colors_tier.1 : "404040", color1 := (color != "404040") ? "Black" : "White" ;highlight base-% bar green if >= 99
-						Gui, %GUI_name%: Add, Text, % "ys h"UI.hSegment " w"UI.wSegment " Border Center BackgroundTrans c"color1, % item.base_percent "%"
-						Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Border range0-100 BackgroundBlack c"color, % item.base_percent
+						LLKGui.Add(v_GUI_name, "Text", "ys h" UI.hSegment " w" UI.wSegment " Border Center BackgroundTrans c" color1, item.base_percent "%")
+						LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Border range0-100 BackgroundBlack c" color, item.base_percent)
 					}
 
 					If (item.rarity != Lang_Trans("items_unique"))
 					{
 						If !vars.pics.iteminfo.ilvl
 							vars.pics.iteminfo.ilvl := LLK_ImageCache("img\GUI\item info\ilvl.png",, UI.hSegment - 2)
-						Gui, %GUI_name%: Add, Picture, % "ys Border Center BackgroundTrans", % "HBitmap:*" vars.pics.iteminfo.ilvl
-						Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Border BackgroundBlack", 0
+						LLKGui.Add(v_GUI_name, "Picture", "ys Border Center BackgroundTrans", "HBitmap:*" vars.pics.iteminfo.ilvl)
+						LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Border BackgroundBlack", 0)
 						color := !vars.poe_version && (item.ilvl >= item.ilvl_max) || vars.poe_version && (item.ilvl = 84) ? settings.iteminfo.colors_tier.1 : "404040", color1 := (color != "404040") ? "Black" : "White" ;highlight ilvl bar green if ilvl >= 86
-						Gui, %GUI_name%: Add, Text, % "ys h"UI.hSegment " w"UI.wSegment " Border Center BackgroundTrans c"color1, % (item.ilvl = 100) || vars.poe_version ? item.ilvl : item.ilvl "/" item.ilvl_max
-						Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Border range65-" (vars.poe_version ? 84 : item.ilvl_max) " BackgroundBlack c"color, % item.ilvl
+						LLKGui.Add(v_GUI_name, "Text", "ys h" UI.hSegment " w" UI.wSegment " Border Center BackgroundTrans c" color1, (item.ilvl = 100) || vars.poe_version ? item.ilvl : item.ilvl "/" item.ilvl_max)
+						LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Border range65-" (vars.poe_version ? 84 : item.ilvl_max) " BackgroundBlack c" color, item.ilvl)
 					}
 				}
 			}
@@ -1307,29 +1326,29 @@ Iteminfo_GUI()
 	For index, implicit in item.implicits ;add segments to the GUI
 	{
 		;determine if there's a suitable icon for the implicit
-		If !InStr(implicit, Lang_Trans("items_implicit_exarch")) && !InStr(implicit, Lang_Trans("items_implicit_eater"))
-			type := InStr(implicit, Lang_Trans("items_implicit_vaal")) ? "vaal" : InStr(clip, "`r`nSynthesised ", 1) ? "synthesis" : ""
-		Else type := InStr(implicit, Lang_Trans("items_implicit_exarch")) ? "exarch" : "eater"
-		type := InStr(implicit, Lang_Trans("mods_implicit_vendor")) ? "delve" : !Blank(item.anoint) && (InStr(implicit, Lang_Trans("mods_blight_enchant", 1)) || LLK_HasVal(db.anoints.rings, implicit,,,, 1)) ? "blight" : InStr(clip, " Talisman`r`n", 1) ? "talisman" : type
+		If !V1InStr(implicit, Lang_Trans("items_implicit_exarch")) && !V1InStr(implicit, Lang_Trans("items_implicit_eater"))
+			v_type := V1InStr(implicit, Lang_Trans("items_implicit_vaal")) ? "vaal" : V1InStr(clip, "`r`nSynthesised ", 1) ? "synthesis" : ""
+		Else v_type := V1InStr(implicit, Lang_Trans("items_implicit_exarch")) ? "exarch" : "eater"
+		v_type := V1InStr(implicit, Lang_Trans("mods_implicit_vendor")) ? "delve" : !Blank(item.anoint) && (V1InStr(implicit, Lang_Trans("mods_blight_enchant", 1)) || LLK_HasVal(db.anoints.rings, implicit,,,, 1)) ? "blight" : V1InStr(clip, " Talisman`r`n", 1) ? "talisman" : v_type
 
-		tCheck := ["lesser", "greater", "grand", "exceptional", "exquisite", "perfect"]
-		If InStr("exarch, eater", type)
+		tCheck := V1Array("lesser", "greater", "grand", "exceptional", "exquisite", "perfect")
+		If V1InStr("exarch, eater", v_type)
 			For index0, tier0 in vars.lang.items_implicit_tiers
-				If InStr(implicit, tier0)
+				If V1InStr(implicit, tier0)
 					tier := tCheck[index0]
 
-		implicit := Lang_Trim(implicit, vars.lang.mods_blight_enchant), implicit := SubStr(implicit, InStr(implicit, "`n") + 1)
-		While InStr(implicit, "`n(") ;remove info-text
-			parse := SubStr(implicit, InStr(implicit, "`n(")), parse := SubStr(parse, 1, InStr(parse, ")")), implicit := StrReplace(implicit, parse)
+		implicit := Lang_Trim(implicit, vars.lang.mods_blight_enchant), implicit := V1SubStr(implicit, V1InStr(implicit, "`n") + 1)
+		While V1InStr(implicit, "`n(") ;remove info-text
+			parse := V1SubStr(implicit, V1InStr(implicit, "`n(")), parse := V1SubStr(parse, 1, V1InStr(parse, ")")), implicit := V1StrReplace(implicit, parse)
 
 		If Lang_Match(implicit, vars.lang.mods_eldritch_interval, 0) ;trim mods with intervals
-			implicit := StrReplace(implicit, vars.lang.mods_eldritch_interval.1, " ("), implicit := StrReplace(implicit, vars.lang.mods_eldritch_interval.2, " sec)")
+			implicit := V1StrReplace(implicit, vars.lang.mods_eldritch_interval.1, " ("), implicit := V1StrReplace(implicit, vars.lang.mods_eldritch_interval.2, " sec)")
 
-		While InStr(implicit, "  ")
-			implicit := StrReplace(implicit, "  ", " ")
+		While V1InStr(implicit, "  ")
+			implicit := V1StrReplace(implicit, "  ", " ")
 
 		If Lang_Match(implicit, vars.lang.mods_eldritch_condition, 0)
-			boss_type := copy := SubStr(implicit, InStr(implicit, vars.lang.mods_eldritch_condition.2) + StrLen(vars.lang.mods_eldritch_condition.2) + 1), boss_type := Lang_Trim(StrReplace(implicit, boss_type), vars.lang.mods_eldritch_condition) . ": ", implicit := boss_type . copy
+			boss_type := copy := V1SubStr(implicit, V1InStr(implicit, vars.lang.mods_eldritch_condition.2) + StrLen(vars.lang.mods_eldritch_condition.2) + 1), boss_type := Lang_Trim(V1StrReplace(implicit, boss_type), vars.lang.mods_eldritch_condition) . ": ", implicit := boss_type . copy
 
 		highlight := Iteminfo_ModHighlight(implicit, 0, 1)
 		If !highlight ;mod is neither desired nor undesired
@@ -1337,15 +1356,15 @@ Iteminfo_GUI()
 		Else color := (highlight = 1) ? mColors.1 : mColors.2
 
 		color1 := (color = "Black") ? "White" : "Black"
-		Gui, %GUI_name%: Add, Text, % "xs Center Hidden Border w"UI.wSegment*(UI.segments - 1.25) " HWNDhwnd c"color1, % Iteminfo_ModRangeRemove(implicit) ;add hidden text label as dummy to get the correct height
-		GuiControlGet, text_, Pos, %hwnd%
+		hwnd := LLKGui.Add(v_GUI_name, "Text", "xs Center Hidden Border w" UI.wSegment*(UI.segments - 1.25) "  c" color1, Iteminfo_ModRangeRemove(implicit)) ;add hidden text label as dummy to get the correct height
+		LLKGui.GetPos(hwnd, &text_x, &text_y, &text_w, &text_h)
 		height := (text_h <= UI.hSegment) ? UI.hSegment : text_h ;if mod-text consists of two lines, use that height, otherwise force standardized height
-		Gui, %GUI_name%: Add, Text, % "xp yp wp h"height " Border Center BackgroundTrans HWNDhwnd c"color1, % Iteminfo_ModRangeRemove(implicit) ;add actual text label on top
-		Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Border Disabled Section HWNDhwnd BackgroundBlack c"color, 100 ;place progress bar on top of text label (reversed stack-order)
+		hwnd := LLKGui.Add(v_GUI_name, "Text", "xp yp wp h" height " Border Center BackgroundTrans  c" color1, Iteminfo_ModRangeRemove(implicit)) ;add actual text label on top
+		hwnd := LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Border Disabled Section  BackgroundBlack c" color, 100) ;place progress bar on top of text label (reversed stack-order)
 
-		Gui, %GUI_name%: Add, Text, % "ys hp w"UI.wSegment/4 " Border 0x200 Center BackgroundTrans", % ""
-		Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Border Disabled BackgroundBlack HWNDhwnd c"color, 100 ;small rectangle that displays neutral/(un)desired
-		vars.hwnd.iteminfo["implicit_"implicit] := hwnd
+		LLKGui.Add(v_GUI_name, "Text", "ys hp w" UI.wSegment/4 " Border 0x200 Center BackgroundTrans", "")
+		hwnd := LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Border Disabled BackgroundBlack  c" color, 100) ;small rectangle that displays neutral/(un)desired
+		vars.hwnd.iteminfo["implicit_" implicit] := hwnd
 
 		Switch tier ;translate eldritch tiers and set colors
 		{
@@ -1365,28 +1384,28 @@ Iteminfo_GUI()
 				color := tColors.0, tier := "#"
 		}
 
-		width := (type = "") ? UI.wSegment : UI.wSegment/2, color1 := (tier = 1 || tier = 2) ? "Red" : "Black" ;cell-width and text-color
-		Gui, %GUI_name%: Add, Text, % "ys hp w"width " 0x200 Border Center BackgroundTrans c"color1, % tier ;text-cell
-		Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Border Disabled BackgroundBlack HWNDhwnd c"color, 100 ;cell coloring
+		width := (v_type = "") ? UI.wSegment : UI.wSegment/2, color1 := (tier = 1 || tier = 2) ? "Red" : "Black" ;cell-width and text-color
+		LLKGui.Add(v_GUI_name, "Text", "ys hp w" width " 0x200 Border Center BackgroundTrans c" color1, tier) ;text-cell
+		hwnd := LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Border Disabled BackgroundBlack  c" color, 100) ;cell coloring
 
-		If type ;implicit has a suitable icon
+		If v_type ;implicit has a suitable icon
 		{
-			If !vars.pics.iteminfo[type]
-				vars.pics.iteminfo[type] := LLK_ImageCache("img\GUI\item info\" type ".png",, UI.hSegment - 2)
+			If !vars.pics.iteminfo[v_type]
+				vars.pics.iteminfo[v_type] := LLK_ImageCache("img\GUI\item info\" v_type ".png",, UI.hSegment - 2)
 
 			If (height <= UI.hSegment) ;if cell is single-line height, add regular cell
-				Gui, %GUI_name%: Add, Picture, % "ys Border BackgroundTrans HWNDhwnd", % (type != "") ? "HBitmap:*" vars.pics.iteminfo[type] : ""
+				hwnd := LLKGui.Add(v_GUI_name, "Picture", "ys Border BackgroundTrans ", (v_type != "") ? "HBitmap:*" vars.pics.iteminfo[v_type] : "")
 			Else ;if cell is multi-line height, add taller cell and place icon in the middle
 			{
-				Gui, %GUI_name%: Add, Text, % "ys wp hp Border BackgroundTrans HWNDhwnd", ;dummy text-cell with a border (can't use icon-border for this case)
-				Gui, %GUI_name%: Add, Picture, % "xp+1 yp+"height/2 - UI.hSegment/2 + 1 " BackgroundTrans", % (type != "") ? "HBitmap:*" vars.pics.iteminfo[type] : ""
+				hwnd := LLKGui.Add(v_GUI_name, "Text", "ys wp hp Border BackgroundTrans ", "") ;dummy text-cell with a border (can't use icon-border for this case)
+				LLKGui.Add(v_GUI_name, "Picture", "xp+1 yp+" height/2 - UI.hSegment/2 + 1 " BackgroundTrans", (v_type != "") ? "HBitmap:*" vars.pics.iteminfo[v_type] : "")
 			}
-			ControlGetPos, x, y,,,, % "ahk_id " hwnd ;manually get coordinates of the appropriate control (can't use xp yp in the second case above)
-			Gui, %GUI_name%: Add, Progress, % "x"x-1 " y"y-1 " w"UI.wSegment/2 " h"height " Disabled Border BackgroundBlack cBlack", 100
+			EUI_Position(ControlGetPos, &x, &y, , , hwnd) ;manually get coordinates of the appropriate control (can't use xp yp in the second case above)
+			LLKGui.Add(v_GUI_name, "Progress", "x" x-1 " y" y-1 " w" UI.wSegment/2 " h" height " Disabled Border BackgroundBlack cBlack", 100)
 		}
 	}
 	If item.implicits.Count()
-		Gui, %GUI_name%: Add, Progress, % "xs w"UI.wSegment*UI.segments " Disabled h"UI.hDivider " Background"UI.cDivider, ;add divider-line to visually separate implicits
+		LLKGui.Add(v_GUI_name, "Progress", "xs w" UI.wSegment*UI.segments " Disabled h" UI.hDivider " Background" UI.cDivider, "") ;add divider-line to visually separate implicits
 
 	;///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	;///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1394,26 +1413,26 @@ Iteminfo_GUI()
 
 	If item.cluster ;if item is a cluster jewel, add passive-skills and enchant info
 	{
-		highlight := Iteminfo_ModHighlight(StrReplace(item.cluster.enchant, "`n", ";"), 0, 1)
+		highlight := Iteminfo_ModHighlight(V1StrReplace(item.cluster.enchant, "`n", ";"), 0, 1)
 		If (highlight = 0) ;mod is neither desired nor undesired
 			color := "Black"
 		Else color := (highlight = 1) ? mColors.1 : mColors.2 ;determine which is the case
 
-		Gui, %GUI_name%: Add, Text, % "xs Section Border Hidden Center BackgroundTrans w"UI.wSegment*(UI.segments - 1.25) " cWhite HWNDmain_text", % item.cluster.enchant ;dummy panel to get the correct height
-		GuiControlGet, check_, Pos, %main_text%
+		main_text := LLKGui.Add(v_GUI_name, "Text", "xs Section Border Hidden Center BackgroundTrans w" UI.wSegment*(UI.segments - 1.25) " cWhite ", item.cluster.enchant) ;dummy panel to get the correct height
+		LLKGui.GetPos(main_text, &check_x, &check_y, &check_w, &check_h)
 		height := (check_h <= UI.hSegment) ? UI.hSegment : check_h, color1 := (color = "Black") ? "White" : "Black" ;get correct height, determine text-color
-		Gui, %GUI_name%: Add, Text, % "xp yp wp h"height " Border Center BackgroundTrans HWNDhwnd_itemchecker_cluster_text c"color1, % item.cluster.enchant ;add actual text label
-		Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Border Disabled BackgroundBlack c"color, 100 ;add background color
+		hwnd_itemchecker_cluster_text := LLKGui.Add(v_GUI_name, "Text", "xp yp wp h" height " Border Center BackgroundTrans  c" color1, item.cluster.enchant) ;add actual text label
+		LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Border Disabled BackgroundBlack c" color, 100) ;add background color
 
-		Gui, %GUI_name%: Add, Text, % "ys hp w"UI.wSegment*0.25 " Border Center BackgroundTrans cBlack", % " " ;small rectangle to set the mod to (un)desired
-		Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Border Disabled HWNDhwnd BackgroundBlack c"color, 100
-		vars.hwnd.iteminfo["implicit_"item.cluster.enchant] := hwnd
+		LLKGui.Add(v_GUI_name, "Text", "ys hp w" UI.wSegment*0.25 " Border Center BackgroundTrans cBlack", " ") ;small rectangle to set the mod to (un)desired
+		hwnd := LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Border Disabled  BackgroundBlack c" color, 100)
+		vars.hwnd.iteminfo["implicit_" item.cluster.enchant] := hwnd
 
 		color := (item.cluster.passives >= item.cluster.optimal) ? tColors.1 : "404040", color1 := (color = tColors.1) ? "Black" : "White" ;determine cell- and text-color for passive-count
-		Gui, %GUI_name%: Add, Text, % "ys hp w"UI.wSegment " Border 0x200 Center BackgroundTrans c"color1, % -item.cluster.passives "/" -item.cluster.max ;add text: passives/max passives
-		Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Border Disabled range"item.cluster.max "-"item.cluster.optimal " BackgroundBlack c"color, % item.cluster.passives
-		If !InStr(clip, "rarity: normal") ;only add a divider if cluster jewel is not normal rarity
-			Gui, %GUI_name%: Add, Progress, % "xs Background"UI.cDivider " h"UI.hDivider " w"UI.wSegment*UI.segments,
+		LLKGui.Add(v_GUI_name, "Text", "ys hp w" UI.wSegment " Border 0x200 Center BackgroundTrans c" color1, -item.cluster.passives "/" (-item.cluster.max)) ;add text: passives/max passives
+		LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Border Disabled range" item.cluster.max "-" item.cluster.optimal " BackgroundBlack c" color, item.cluster.passives)
+		If !V1InStr(clip, "rarity: normal") ;only add a divider if cluster jewel is not normal rarity
+			LLKGui.Add(v_GUI_name, "Progress", "xs Background" UI.cDivider " h" UI.hDivider " w" UI.wSegment*UI.segments, "")
 	}
 
 	;///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1421,21 +1440,21 @@ Iteminfo_GUI()
 	;////////////////////////////////////////// explicit area
 
 	unique := (item.rarity = Lang_Trans("items_unique")) ? 1 : 0, divider := 0 ;is item unique, has a divider been placed?
-	roll_stats := [], roll_colors := {0: tColors[1], 10: tColors[2], 20: tColors[3], 30: tColors[4], 40: tColors[5], 50: tColors[6]}
-	Loop, Parse, clip2, | ;parse the item-info affix by affix
+	roll_stats := V1Array(), roll_colors := V1Map(0, tColors[1], 10, tColors[2], 20, tColors[3], 30, tColors[4], 40, tColors[5], 50, tColors[6])
+	Loop Parse clip2, "|" ;parse the item-info affix by affix
 	{
 		If (item.class != "base jewels")
-			tier := unique ? "u" : InStr(A_LoopField, Lang_Trans("items_tier")) ? SubStr(A_LoopField, InStr(A_LoopField, Lang_Trans("items_tier")) + StrLen(Lang_Trans("items_tier")) + 1, 2) : InStr(A_LoopField, "{ master") ? "c" : "#", tier := InStr(tier, ")") ? StrReplace(tier, ")") : tier ;determine affix tier for non-jewel items
+			tier := unique ? "u" : V1InStr(A_LoopField, Lang_Trans("items_tier")) ? V1SubStr(A_LoopField, V1InStr(A_LoopField, Lang_Trans("items_tier")) + StrLen(Lang_Trans("items_tier")) + 1, 2) : V1InStr(A_LoopField, "{ master") ? "c" : "#", tier := V1InStr(tier, ")") ? V1StrReplace(tier, ")") : tier ;determine affix tier for non-jewel items
 		Else tier := "?"
 
 		outer_loopfield := A_LoopField
-		mod := SubStr(A_LoopField, InStr(A_LoopField, "`n") + 1) ;text of the mod
-		While InStr(mod, "`n(") ;remove info-text
-			parse := SubStr(mod, InStr(mod, "`n(")), parse := SubStr(parse, 1, InStr(parse, ")")), mod := StrReplace(mod, parse)
+		v_mod := V1SubStr(A_LoopField, V1InStr(A_LoopField, "`n") + 1) ;text of the mod
+		While V1InStr(v_mod, "`n(") ;remove info-text
+			parse := V1SubStr(v_mod, V1InStr(v_mod, "`n(")), parse := V1SubStr(parse, 1, V1InStr(parse, ")")), v_mod := V1StrReplace(v_mod, parse)
 
-		height := 0, name := unique ? "" : SubStr(A_LoopField, InStr(A_LoopField, """",,, 1) + 1, InStr(A_LoopField, """",,, 2) - InStr(A_LoopField, """",,, 1) - 1) ;height and name for the mod
-		affix_type := InStr(A_LoopField, " Prefix Modifier ") ? "prefix" : "?", affix_type := InStr(A_LoopField, " Suffix Modifier ") ? "suffix" : affix_type
-		search_class := InStr(item.class, " Flasks") ? "flasks" : IsObject(item.cluster) ? "cluster jewels" : item.class ;flasks and cluster-jewels need to be handled differently when looked up in the databases
+		height := 0, name := unique ? "" : V1SubStr(A_LoopField, V1InStr(A_LoopField, "`"",,, 1) + 1, V1InStr(A_LoopField, "`"",,, 2) - V1InStr(A_LoopField, "`"",,, 1) - 1) ;height and name for the mod
+		affix_type := V1InStr(A_LoopField, " Prefix Modifier ") ? "prefix" : "?", affix_type := V1InStr(A_LoopField, " Suffix Modifier ") ? "suffix" : affix_type
+		search_class := V1InStr(item.class, " Flasks") ? "flasks" : IsObject(item.cluster) ? "cluster jewels" : item.class ;flasks and cluster-jewels need to be handled differently when looked up in the databases
 
 		If (settings.iteminfo.affixinfo = 2) && (item.class != "base jewels") ;if item-levels are enabled, look them up in the databases
 		{
@@ -1448,7 +1467,7 @@ Iteminfo_GUI()
 					If (val.affix = name) && (val.type = affix_type)
 					{
 						For index, text in val.texts ; to avoid ambiguity, also check if the mod-texts match
-							If !InStr(mod, text)
+							If !V1InStr(v_mod, text)
 								Continue 2
 
 						tag_check := 0
@@ -1463,7 +1482,7 @@ Iteminfo_GUI()
 						Break
 					}
 		}
-		mod := StrReplace(mod, Lang_Trans("mods_cluster_passive", 2) " "), mod := StrReplace(mod, Lang_Trans("mods_cluster_passive", 3) " ") ;trim cluster-jewel mod-texts
+		v_mod := V1StrReplace(v_mod, Lang_Trans("mods_cluster_passive", 2) " "), v_mod := V1StrReplace(v_mod, Lang_Trans("mods_cluster_passive", 3) " ") ;trim cluster-jewel mod-texts
 
 		If (settings.general.lang_client = "english") && (item.class = "base jewels") ;for base/generic jewels, look up mod-weights
 		{
@@ -1476,7 +1495,7 @@ Iteminfo_GUI()
 				{
 					For index, text in val.texts ;to avoid ambiguity, also check if the mod-texts match
 					{
-						If !InStr(mod, text)
+						If !V1InStr(v_mod, text)
 							Continue 2
 					}
 					tags := db.item_bases.jewels[item.itembase]._tags ;tags also need to be checked because those influence the weights in some cases
@@ -1492,17 +1511,17 @@ Iteminfo_GUI()
 			}
 		}
 
-		If !unique && (SubStr(A_LoopField, 1, 1) = "{") && InStr(A_LoopField, Lang_Trans("items_prefix"))
+		If !unique && (V1SubStr(A_LoopField, 1, 1) = "{") && V1InStr(A_LoopField, Lang_Trans("items_prefix"))
 			divider -= 1
-		If !unique && (SubStr(A_LoopField, 1, 1) = "{") && InStr(A_LoopField, Lang_Trans("items_suffix")) && (divider < 0)
+		If !unique && (V1SubStr(A_LoopField, 1, 1) = "{") && V1InStr(A_LoopField, Lang_Trans("items_suffix")) && (divider < 0)
 		{
-			Gui, %GUI_name%: Add, Progress, % "xs Section w"UI.segments*UI.wSegment " h"UI.hDivider " Background"UI.cDivider, 0 ;divider between pre- and suffixes
+			LLKGui.Add(v_GUI_name, "Progress", "xs Section w" UI.segments*UI.wSegment " h" UI.hDivider " Background" UI.cDivider, 0) ;divider between pre- and suffixes
 			divider := 1
 		}
 
-		check_rolls := [], minimum_rolls := [], maximum_rolls := []
-		Loop, Parse, mod, `n
-			check_rolls.Push(Iteminfo_ModRollCheck(A_LoopField, 1)), minimum_rolls.Push(["?", "?"]), maximum_rolls.Push(["?", "?"])
+		check_rolls := V1Array(), minimum_rolls := V1Array(), maximum_rolls := V1Array()
+		Loop Parse v_mod, "`n"
+			check_rolls.Push(Iteminfo_ModRollCheck(A_LoopField, 1)), minimum_rolls.Push(V1Array("?", "?")), maximum_rolls.Push(V1Array("?", "?"))
 
 		If vars.poe_version && !unique
 		{
@@ -1511,9 +1530,9 @@ Iteminfo_GUI()
 				DB_Load("item_mods")
 
 			For kClass, oClass in db.item_mods ;check for clear-cut cases first, e.g. charms, flasks, etc.
-				If InStr(item.class, kClass)
+				If V1InStr(item.class, kClass)
 					For kModName, oModName in oClass
-						If (iTier := max := LLK_HasVal(oModName, name,,,, 1)) && (oModName[iTier].text.Count() = check_rolls.Count())
+						If (iTier := v_max := LLK_HasVal(oModName, name,,,, 1)) && (oModName[iTier].text.Count() = check_rolls.Count())
 						{
 							For i, roll in oModName[iTier].text
 							{
@@ -1526,7 +1545,7 @@ Iteminfo_GUI()
 							}
 
 							tier_override := (count := oModName.Count()) + 1 - iTier
-							max_tier := max
+							max_tier := v_max
 							While IsNumber(oModName[max_tier + 1].level) && (item.ilvl >= oModName[max_tier + 1].level)
 								max_tier += 1
 
@@ -1548,7 +1567,7 @@ Iteminfo_GUI()
 						}
 
 			For kModName, oModName in db.item_mods.universal ;check universal mod-list next
-				If (iTier := max := min := LLK_HasVal(oModName, name,,,, 1)) && (oModName[iTier].text.Count() = check_rolls.Count())
+				If (iTier := v_max := v_min := LLK_HasVal(oModName, name,,,, 1)) && (oModName[iTier].text.Count() = check_rolls.Count())
 				{
 					For i, roll in oModName[iTier].text
 					{
@@ -1556,26 +1575,26 @@ Iteminfo_GUI()
 							modMinRoll := modMaxRoll := roll.2.1
 						Else modMinRoll := roll.2.1, modMaxRoll := roll.2.2
 
-						regex := StrReplace(roll.1, " ", ".")
-						If !(Min(check_rolls[i].1, check_rolls[i].3) = modMinRoll && Max(check_rolls[i].1, check_rolls[i].3) = modMaxRoll && RegExMatch(mod, "i)" regex))
+						regex := V1StrReplace(roll.1, " ", ".")
+						If !(Min(check_rolls[i].1, check_rolls[i].3) = modMinRoll && Max(check_rolls[i].1, check_rolls[i].3) = modMaxRoll && V1RegExMatch(v_mod, "i)" regex))
 							Continue 2
 					}
 
-					max_tier0 := max
+					max_tier0 := v_max
 					If oModName[iTier].weights.unrestricted || Iteminfo_WeightCheck(oModName[iTier].weights, item_tags)
 					{
-						While IsObject(oModName[max + 1].weights)
-							If Iteminfo_WeightCheck(oModName[max + 1].weights, item_tags)
-								max_tier0 += IsNumber(oModName[max + 1].level) && (item.ilvl >= oModName[max + 1].level) ? 1 : 0, max += 1
+						While IsObject(oModName[v_max + 1].weights)
+							If Iteminfo_WeightCheck(oModName[v_max + 1].weights, item_tags)
+								max_tier0 += IsNumber(oModName[v_max + 1].level) && (item.ilvl >= oModName[v_max + 1].level) ? 1 : 0, v_max += 1
 							Else Break
 
-						While IsObject(oModName[min - 1].weights)
-							If Iteminfo_WeightCheck(oModName[min - 1].weights, item_tags)
-								min -= 1
+						While IsObject(oModName[v_min - 1].weights)
+							If Iteminfo_WeightCheck(oModName[v_min - 1].weights, item_tags)
+								v_min -= 1
 							Else Break
 
-						minimum_rolls := oModName[min].text.Clone()
-						maximum_rolls := oModName[(settings.iteminfo.roll_range = 3 && max_tier0) ? max_tier0 : max].text.Clone()
+						minimum_rolls := oModName[v_min].text.Clone()
+						maximum_rolls := oModName[(settings.iteminfo.roll_range = 3 && max_tier0) ? max_tier0 : v_max].text.Clone()
 
 						If (item.class != "jewels") && IsNumber(oModName[iTier].level)
 							ilvl := oModName[iTier].level
@@ -1583,17 +1602,17 @@ Iteminfo_GUI()
 							tier_override := "conflict", ilvl := "??", max_tier := 0
 						Else
 						{
-							tier_override := max + 1 - iTier
-							max_tier := max + 1 - max_tier0
+							tier_override := v_max + 1 - iTier
+							max_tier := v_max + 1 - max_tier0
 						}
 					}
-					If RegexMatch(kModName, "i)^(abyss|essence)")
+					If V1RegExMatch(kModName, "i)^(abyss|essence)")
 						max_tier := 0
 				}
 
 			If (tier_override != "conflict")
 				For kModName, oModName in db.item_mods.exclusive ;check exclusive mod-list last
-					If (iTier := max := min := LLK_HasVal(oModName, name,,,, 1)) && (oModName[iTier].text.Count() = check_rolls.Count())
+					If (iTier := v_max := v_min := LLK_HasVal(oModName, name,,,, 1)) && (oModName[iTier].text.Count() = check_rolls.Count())
 					{
 						For i, roll in oModName[iTier].text
 						{
@@ -1601,26 +1620,26 @@ Iteminfo_GUI()
 								modMinRoll := modMaxRoll := roll.2.1
 							Else modMinRoll := roll.2.1, modMaxRoll := roll.2.2
 
-							regex := StrReplace(roll.1, " ", ".")
-							If !(Min(check_rolls[i].1, check_rolls[i].3) = modMinRoll && Max(check_rolls[i].1, check_rolls[i].3) = modMaxRoll && RegExMatch(mod, "i)" regex))
+							regex := V1StrReplace(roll.1, " ", ".")
+							If !(Min(check_rolls[i].1, check_rolls[i].3) = modMinRoll && Max(check_rolls[i].1, check_rolls[i].3) = modMaxRoll && V1RegExMatch(v_mod, "i)" regex))
 								Continue 2
 						}
 
-						max_tier0 := max
+						max_tier0 := v_max
 						If oModName[iTier].weights.unrestricted || Iteminfo_WeightCheck(oModName[iTier].weights, item_tags)
 						{
-							While IsObject(oModName[max + 1].weights)
-								If Iteminfo_WeightCheck(oModName[max + 1].weights, item_tags)
-									max_tier0 += IsNumber(oModName[max + 1].level) && (item.ilvl >= oModName[max + 1].level) ? 1 : 0, max += 1
+							While IsObject(oModName[v_max + 1].weights)
+								If Iteminfo_WeightCheck(oModName[v_max + 1].weights, item_tags)
+									max_tier0 += IsNumber(oModName[v_max + 1].level) && (item.ilvl >= oModName[v_max + 1].level) ? 1 : 0, v_max += 1
 								Else Break
 
-							While IsObject(oModName[min - 1].weights)
-								If Iteminfo_WeightCheck(oModName[min - 1].weights, item_tags)
-									min -= 1
+							While IsObject(oModName[v_min - 1].weights)
+								If Iteminfo_WeightCheck(oModName[v_min - 1].weights, item_tags)
+									v_min -= 1
 								Else Break
 
-							minimum_rolls := oModName[min].text.Clone()
-							maximum_rolls := oModName[(settings.iteminfo.roll_range = 3 && max_tier0) ? max_tier0 : max].text.Clone()
+							minimum_rolls := oModName[v_min].text.Clone()
+							maximum_rolls := oModName[(settings.iteminfo.roll_range = 3 && max_tier0) ? max_tier0 : v_max].text.Clone()
 
 							If (item.class != "jewels") && IsNumber(oModName[iTier].level)
 								ilvl := oModName[iTier].level
@@ -1628,27 +1647,27 @@ Iteminfo_GUI()
 								tier_override := "conflict", ilvl := "??", max_tier := 0
 							Else
 							{
-								tier_override := max + 1 - iTier
-								max_tier := max + 1 - max_tier0
+								tier_override := v_max + 1 - iTier
+								max_tier := v_max + 1 - max_tier0
 							}
 						}
-						If RegexMatch(kModName, "i)^(abyss|essence)")
+						If V1RegExMatch(kModName, "i)^(abyss|essence)")
 							max_tier := 0
 					}
 			tier_override := tier_override ? tier_override : "conflict"
 		}
 
 		highlights := "", color_t := "Black" ;track (un)desired highlighting for every part of hybrid mods
-		Loop, Parse, mod, `n ;parse mod-text line by line
+		Loop Parse v_mod, "`n" ;parse mod-text line by line
 		{
 			text_check := A_LoopField
-			For ireplace, vreplace in ["desecrated", "crafted", "fractured", "mutated"]
-				text_check := StrReplace(text_check, " (" vreplace ")")
+			For ireplace, vreplace in V1Array("desecrated", "crafted", "fractured", "mutated")
+				text_check := V1StrReplace(text_check, " (" vreplace ")")
 			invert_check := (settings.iteminfo.roll_range = 1 || unique) * vars.iteminfo.inverted_mods.HasKey(Iteminfo_ModHighlight(A_LoopField, "parse"))
 			rolls := Iteminfo_ModRollCheck(A_LoopField)
 			If invert_check
 				rolls[4] := rolls[1], rolls[1] := rolls[3], rolls[3] := rolls[4]
-			rolls_val := Abs(rolls.2 - rolls.1), rolls_max := Abs(rolls.3 - rolls.1), valid_rolls := (!IsNumber(rolls.1 + rolls.2 + rolls.3) || !InStr(text_check, "(")) ? 0 : 1
+			rolls_val := Abs(rolls.2 - rolls.1), rolls_max := Abs(rolls.3 - rolls.1), valid_rolls := (!IsNumber(rolls.1 + rolls.2 + rolls.3) || !V1InStr(text_check, "(")) ? 0 : 1
 			If unique && !valid_rolls ;for uniques, skip mod-parts that don't have a roll
 				Continue
 			min_roll := minimum_rolls[A_Index].2.1, max_roll := maximum_rolls[A_Index].2[maximum_rolls[A_Index].2.2 ? 2 : 1]
@@ -1656,16 +1675,15 @@ Iteminfo_GUI()
 			If vars.poe_version && !unique && Lang_Match(text_check, vars.lang.mods_damage_flat, 0)
 			{
 				first := last := 0
-				Loop, Parse, text_check
+				Loop Parse text_check
 				{
 					If !first && IsNumber(A_LoopField)
 						first := A_Index
 					If IsNumber(A_LoopField) || (A_LoopField = ")")
 						last := A_Index
 				}
-				replace := SubStr(text_check, 1, last), replace := SubStr(replace, first)
-				mod_text := StrReplace(text_check, replace, (InStr(text_check, "(") ? rolls.2 : SubStr(replace, 1, (check := InStr(replace, "(")) ? check - 1 : 10000))
-				. (settings.iteminfo.roll_range = 1 ? "(" rolls.1 "-" rolls.3 ")" : "(" min_roll "-" max_roll ")"))
+				replace := V1SubStr(text_check, 1, last), replace := V1SubStr(replace, first)
+				mod_text := V1StrReplace(text_check, replace, (V1InStr(text_check, "(") ? rolls.2 : V1SubStr(replace, 1, (check := V1InStr(replace, "(")) ? check - 1 : 10000)) . (settings.iteminfo.roll_range = 1 ? "(" rolls.1 "-" rolls.3 ")" : "(" min_roll "-" max_roll ")"))
 			}
 			Else
 			{
@@ -1673,34 +1691,33 @@ Iteminfo_GUI()
 				If vars.poe_version && !unique && !(settings.iteminfo.roll_range = 1)
 				{
 					first := last := 0
-					Loop, Parse, text_check
+					Loop Parse text_check
 					{
 						If !first && IsNumber(A_LoopField)
 							first := A_Index
 						If IsNumber(A_LoopField) || (A_LoopField = ")")
 							last := A_Index
 					}
-					replace := SubStr(mod_text, 1, last), replace := SubStr(replace, first)
-					mod_text := StrReplace(mod_text, replace, (InStr(mod_text, "(") ? rolls.2 : (rolls.2 := SubStr(replace, 1, (check := InStr(replace, "(")) ? check - 1 : 10000)))
-					. (settings.iteminfo.roll_range = 1 ? "(" rolls.1 "-" rolls.3 ")" : "(" min_roll "-" max_roll ")"))
+					replace := V1SubStr(mod_text, 1, last), replace := V1SubStr(replace, first)
+					mod_text := V1StrReplace(mod_text, replace, (V1InStr(mod_text, "(") ? rolls.2 : (rolls.2 := V1SubStr(replace, 1, (check := V1InStr(replace, "(")) ? check - 1 : 10000))) . (settings.iteminfo.roll_range = 1 ? "(" rolls.1 "-" rolls.3 ")" : "(" min_roll "-" max_roll ")"))
 				}
 			}
 			mod_text := (settings.iteminfo.modrolls ? Iteminfo_ModRangeRemove(mod_text) : mod_text) . (tier_override = "conflict" && !(settings.iteminfo.roll_range = 1) ? " (?)" : "")
-			Gui, %GUI_name%: Add, Text, % "xs Section HWNDhwnd Border Hidden Center w"(UI.segments - (unique ? 1 : 1.25))*UI.wSegment, % mod_text ;dummy text-panel to gauge the required height of the text
-			GuiControlGet, text_, Pos, % hwnd
+			hwnd := LLKGui.Add(v_GUI_name, "Text", "xs Section  Border Hidden Center w"(UI.segments - (unique ? 1 : 1.25))*UI.wSegment, mod_text) ;dummy text-panel to gauge the required height of the text
+			LLKGui.GetPos(hwnd, &text_x, &text_y, &text_w, &text_h)
 
-			color := (invert_check && (rolls_val / rolls_max) * 100 != 0) ? "505000" : unique ? "994C00" : (settings.iteminfo.roll_range = 1) && !InStr(LLK_StringRemove(A_LoopField, " (fractured), (crafted), (mutated)"), "(") ? "303060" : "404040"
+			color := (invert_check && (rolls_val / rolls_max) * 100 != 0) ? "505000" : unique ? "994C00" : (settings.iteminfo.roll_range = 1) && !V1InStr(LLK_StringRemove(A_LoopField, " (fractured), (crafted), (mutated)"), "(") ? "303060" : "404040"
 			color := !unique && !(settings.iteminfo.roll_range = 1) && (min_roll = max_roll) ? "303060" : color
 			;if dummy text-panel is single-line, increase height slightly to make small cells square
-			Gui, %GUI_name%: Add, Text, % "xp yp wp h"(text_h < UI.hSegment ? UI.hSegment : "p" ) " Section BackgroundTrans HWNDhwnd Border Center" (invert_check && (rolls_val / rolls_max) * 100 = 0 ? " cCCCC00" : ""), % mod_text ;add actual text-panel with the correct size
-			GuiControlGet, text_, Pos, % hwnd ;get position and size of the text-panel
+			hwnd := LLKGui.Add(v_GUI_name, "Text", "xp yp wp h"(text_h < UI.hSegment ? UI.hSegment : "p" ) " Section BackgroundTrans  Border Center" (invert_check && (rolls_val / rolls_max) * 100 = 0 ? " cCCCC00" : ""), mod_text) ;add actual text-panel with the correct size
+			LLKGui.GetPos(hwnd, &text_x, &text_y, &text_w, &text_h) ;get position and size of the text-panel
 			height += text_h ;sum up the heights of each line belonging to the same mod, so it can be used for the cells right next to them (highlight, tier, and potentially icon/ilvl)
 
-			If !(settings.iteminfo.roll_range = 1) && !Blank(min_roll) && !Blank(max_roll) && InStr(min_roll . max_roll . rolls.2, ".") && (min_roll < 10 || max_roll < 10 || rolls.2 < 10)
+			If !(settings.iteminfo.roll_range = 1) && !Blank(min_roll) && !Blank(max_roll) && V1InStr(min_roll . max_roll . rolls.2, ".") && (min_roll < 10 || max_roll < 10 || rolls.2 < 10)
 				min_roll *= 100, max_roll *= 100, rolls.2 *= 100
 			range := vars.poe_version && !(settings.iteminfo.roll_range = 1) && (tier_override != "conflict") && !unique && (min_roll != max_roll) ? min_roll "-" max_roll : "0-100"
-			Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Section HWNDhwnd Border Disabled BackgroundBlack range" range " c"color, % (vars.poe_version && !(settings.iteminfo.roll_range = 1) && !unique && (min_roll != max_roll) ? (tier_override != "conflict" ? rolls.2 : 0) : (rolls_val / rolls_max) * 100)
-			If InStr(text_check, "(") && (settings.iteminfo.roll_range = 1 || unique)
+			hwnd := LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Section  Border Disabled BackgroundBlack range" range " c" color, (vars.poe_version && !(settings.iteminfo.roll_range = 1) && !unique && (min_roll != max_roll) ? (tier_override != "conflict" ? rolls.2 : 0) : (rolls_val / rolls_max) * 100))
+			If V1InStr(text_check, "(") && (settings.iteminfo.roll_range = 1 || unique)
 				vars.hwnd.iteminfo.inverted_mods[Iteminfo_ModHighlight(A_LoopField, "parse")] := hwnd
 
 			If unique ;add roll-% to unique mods
@@ -1708,21 +1725,21 @@ Iteminfo_GUI()
 				color := "White", roll_percent := Format("{:0.0f}", rolls_val / rolls_max * 100), roll_percent := (roll_percent > 100) ? 100 : roll_percent
 				For key, val in roll_colors
 					color := (100 - roll_percent > key) ? val : color
-				Gui, %GUI_name%: Add, Text, % "ys hp w" UI.wSegment " Border 0x200 BackgroundTrans Center c" (color = "White" ? "Red" : "Black"), % roll_percent
-				roll_stats.Push([rolls_val, rolls_max])
-				Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Disabled Border BackgroundBlack c"color, 100
+				LLKGui.Add(v_GUI_name, "Text", "ys hp w" UI.wSegment " Border 0x200 BackgroundTrans Center c" (color = "White" ? "Red" : "Black"), roll_percent)
+				roll_stats.Push(V1Array(rolls_val, rolls_max))
+				LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Disabled Border BackgroundBlack c" color, 100)
 			}
 			Else ;add (un)desired rectangle for non-uniques
 			{
 				highlights .= highlight := Iteminfo_ModHighlight(A_LoopField) ;highlights = (un)desired highlighting for the whole mod-group, highlight = highlighting for the single part
 				color := !highlight ? "Black" : (highlight = -2) ? mColors.4 : (highlight = -1) ? mColors.2 : (highlight = 1) ? mColors.1 : mColors.3 ;determine the right color
-				Gui, %GUI_name%: Add, Text, % "ys hp w"UI.wSegment/4 " Border BackgroundTrans Center", % " " ;add the rectangle
-				Gui, %GUI_name%: Add, Progress, % "xp yp wp hp HWNDhwnd Disabled Border BackgroundBlack c"color, 100 ;color the rectangle
+				LLKGui.Add(v_GUI_name, "Text", "ys hp w" UI.wSegment/4 " Border BackgroundTrans Center", " ") ;add the rectangle
+				hwnd := LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp  Disabled Border BackgroundBlack c" color, 100) ;color the rectangle
 				vars.hwnd.iteminfo[LLK_StringRemove(A_LoopField, " (crafted), (fractured), (mutated)")] := hwnd ;store the rectangle's HWND and include the mod-text
 			}
 			If (A_Index = 1) ;for the first line within a group, store the coordinates so that the tier-cell can be placed right next to it
 			{
-				GuiControlGet, text_, Pos, % hwnd
+				LLKGui.GetPos(hwnd, &text_x, &text_y, &text_w, &text_h)
 				x := text_x + text_w, y := text_y
 			}
 		}
@@ -1730,67 +1747,65 @@ Iteminfo_GUI()
 		If !unique ;add tier and icon/ilvl-cells for non-uniques
 		{
 			;determine the right color for the cells
-			If InStr(outer_loopfield, "{ fractured")
+			If V1InStr(outer_loopfield, "{ fractured")
 			{
 				color := tColors.7 ;fractured mods have a specific color
-				If InStr(highlights, "+",,, LLK_InStrCount(A_LoopField, "`n")) && ((tier = 1) || item.class = "base jewels") ;if the fractured mod is also desired, add red highlighting to the text and make it bold
+				If V1InStr(highlights, "+",,, LLK_InStrCount(A_LoopField, "`n")) && ((tier = 1) || item.class = "base jewels") ;if the fractured mod is also desired, add red highlighting to the text and make it bold
 				{
 					color_t := "Red"
-					Gui, %GUI_name%: Font, bold
+					LLKGui.Font(v_GUI_name, "bold")
 				}
 			}
-			Else If InStr(highlights, "-",,, LLK_InStrCount(A_LoopField, "`n")) && settings.iteminfo.override ;if the override-option is enabled and the mod is undesired, apply t6 color
+			Else If V1InStr(highlights, "-",,, LLK_InStrCount(A_LoopField, "`n")) && settings.iteminfo.override ;if the override-option is enabled and the mod is undesired, apply t6 color
 				color := mColors.2
-			Else If InStr(highlights, "+",,, LLK_InStrCount(A_LoopField, "`n")) && (item.class = "base jewels") ;if the item is a base/generic jewel and the mod is desired, override cell colors with t1 color
+			Else If V1InStr(highlights, "+",,, LLK_InStrCount(A_LoopField, "`n")) && (item.class = "base jewels") ;if the item is a base/generic jewel and the mod is desired, override cell colors with t1 color
 				color := mColors.1
-			Else If InStr(highlights, "+",,, LLK_InStrCount(A_LoopField, "`n")) && (tier = 1 || tier = "#") ;if the mod is desired and t1 or untiered, apply white background and red text (Neversink's t1 color-scheme)
+			Else If V1InStr(highlights, "+",,, LLK_InStrCount(A_LoopField, "`n")) && (tier = 1 || tier = "#") ;if the mod is desired and t1 or untiered, apply white background and red text (Neversink's t1 color-scheme)
 				color := "White", color_t := "Red"
 			Else If (item.class = "base jewels") ;for base/generic jewel mods, use shades of gray (lighter shade = lower weight/probability)
 				color := IsNumber(tier) ? 119-tier*2 . 119-tier*2 . 119-tier*2 : "Black", color_t := (tier < 10) ? "Red" : "White"
-			Else color := InStr("c#", tier) ? tColors.0 : (tier >= 6) ? tColors.6 : IsNumber(tier) ? tColors[tier] : "Black"
+			Else color := V1InStr("c#", tier) ? tColors.0 : (tier >= 6) ? tColors.6 : IsNumber(tier) ? tColors[tier] : "Black"
 
 			affixinfo := settings.iteminfo.affixinfo
-			label := !(InStr(A_LoopField, "attack speed") && InStr(outer_loopfield, "of infamy")) && Iteminfo_ModgroupCheck(name) ? Iteminfo_ModgroupCheck(name) : Iteminfo_ModCheck(mod, item.type), label := InStr(outer_loopfield, "{ master") ? "mastercraft" : label ;check for suitable icon
+			label := !(V1InStr(A_LoopField, "attack speed") && V1InStr(outer_loopfield, "of infamy")) && Iteminfo_ModgroupCheck(name) ? Iteminfo_ModgroupCheck(name) : Iteminfo_ModCheck(v_mod, item.type), label := V1InStr(outer_loopfield, "{ master") ? "mastercraft" : label ;check for suitable icon
 			width := (label && affixinfo = 1 || affixinfo = 2 && item.class != "base jewels" && ilvl != "??" || affixinfo = 3 && max_tier) ? UI.wSegment/2 : UI.wSegment ;determine the width of the cell, and whether it needs to be divided into two parts
-			width := (settings.iteminfo.override && InStr(highlights, "-",,, LLK_InStrCount(A_LoopField, "`n")) && !InStr(outer_loopfield, "{ fractured")) ? UI.wSegment : width
+			width := (settings.iteminfo.override && V1InStr(highlights, "-",,, LLK_InStrCount(A_LoopField, "`n")) && !V1InStr(outer_loopfield, "{ fractured")) ? UI.wSegment : width
 
-			If (affixinfo = 3 && tier = max_tier) && InStr(highlights, "+",,, LLK_InStrCount(A_LoopField, "`n"))
+			If (affixinfo = 3 && tier = max_tier) && V1InStr(highlights, "+",,, LLK_InStrCount(A_LoopField, "`n"))
 				width := UI.wSegment, color := "White", color_t := "Red"
 
-			Gui, %GUI_name%: Add, Text, % "x"x " y"y " h"height " w"width " BackgroundTrans Border Center c" (color = "black" ? "White" : color_t) . (height <= UI.hSegment ? "" : " 0x200"), % tier ;add tier-cell
-			Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Border Disabled BackgroundBlack c"color, 100
-			Gui, %GUI_name%: Font, norm
+			LLKGui.Add(v_GUI_name, "Text", "x" x " y" y " h" height " w" width " BackgroundTrans Border Center c" (color = "black" ? "White" : color_t) . (height <= UI.hSegment ? "" : " 0x200"), tier) ;add tier-cell
+			LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Border Disabled BackgroundBlack c" color, 100)
+			LLKGui.Font(v_GUI_name, "norm")
 
 			If (width < UI.wSegment) && (label && affixinfo = 1 || affixinfo = 2 && item.class != "base jewels" && ilvl != "??" || affixinfo = 3 && max_tier) ;divide tier-cell if necessary (to add icon/ilvl)
 			{
 				If !vars.pics.iteminfo[label]
-					vars.pics.iteminfo[label] := LLK_ImageCache("img\GUI\item info\" label (RegExMatch(label, "i)abyss|essence") ? vars.poe_version : "") ".png",, UI.hSegment - 2)
+					vars.pics.iteminfo[label] := LLK_ImageCache("img\GUI\item info\" label (V1RegExMatch(label, "i)abyss|essence") ? vars.poe_version : "") ".png",, UI.hSegment - 2)
 
 				If (height <= UI.hSegment) ;if the mod is single-line, enforce standardized height for the cell
 				{
 					If (affixinfo = 2 && item.class != "base jewels" && ilvl != "??")
-						Gui, %GUI_name%: Add, Text, % "ys h"UI.hSegment " wp Border Center BackgroundTrans HWNDhwnd c" ;cont
-						. (ilvl >= settings.iteminfo.ilevels.1 && (settings.iteminfo.colors_ilvl.1 = "ffffff") ? "Red" : "Black"), % ilvl ;add ilvl-cell
+						hwnd := LLKGui.Add(v_GUI_name, "Text", "ys h" UI.hSegment " wp Border Center BackgroundTrans  c" . (ilvl >= settings.iteminfo.ilevels.1 && (settings.iteminfo.colors_ilvl.1 = "ffffff") ? "Red" : "Black"), ilvl) ;cont
 					Else If (label && affixinfo = 1)
-						Gui, %GUI_name%: Add, Picture, % "ys Border BackgroundTrans HWNDhwnd", % "HBitmap:*" vars.pics.iteminfo[label] ;add icon-cell
+						hwnd := LLKGui.Add(v_GUI_name, "Picture", "ys Border BackgroundTrans ", "HBitmap:*" vars.pics.iteminfo[label]) ;add icon-cell
 					Else If (affixinfo = 3 && max_tier)
-						Gui, %GUI_name%: Add, Text, % "ys h" UI.hSegment " wp Border Center BackgroundTrans HWNDhwnd", % max_tier
+						hwnd := LLKGui.Add(v_GUI_name, "Text", "ys h" UI.hSegment " wp Border Center BackgroundTrans ", max_tier)
 				}
 				Else ;if the mod is multi-line, add a taller cell
 				{
 					If (affixinfo = 2 && item.class != "base jewels" && ilvl != "??")
-						Gui, %GUI_name%: Add, Text, % "x+0 wp hp 0x200 Center Border BackgroundTrans HWNDhwnd c"
-						. (ilvl >= settings.iteminfo.ilevels.1 && (settings.iteminfo.colors_ilvl.1 = "ffffff") ? "Red" : "Black"), % ilvl ;add ilvl-cell
+						hwnd := LLKGui.Add(v_GUI_name, "Text", "x+0 wp hp 0x200 Center Border BackgroundTrans  c" . (ilvl >= settings.iteminfo.ilevels.1 && (settings.iteminfo.colors_ilvl.1 = "ffffff") ? "Red" : "Black"), ilvl)
 					Else If (label && affixinfo = 1)
 					{
-						Gui, %GUI_name%: Add, Text, % "x+0 wp hp Border BackgroundTrans HWNDhwnd", ;add dummy text-panel with borders (can't use icon's borders for taller cells)
-						Gui, %GUI_name%: Add, Picture, % "xp+1 yp+"height/2 - UI.hSegment/2 + 1 " BackgroundTrans", % "HBitmap:*" vars.pics.iteminfo[label] ;add icon-cell
+						hwnd := LLKGui.Add(v_GUI_name, "Text", "x+0 wp hp Border BackgroundTrans ", "") ;add dummy text-panel with borders (can't use icon's borders for taller cells)
+						LLKGui.Add(v_GUI_name, "Picture", "xp+1 yp+" height/2 - UI.hSegment/2 + 1 " BackgroundTrans", "HBitmap:*" vars.pics.iteminfo[label]) ;add icon-cell
 					}
 					Else If (affixinfo = 3 && max_tier)
-						Gui, %GUI_name%: Add, Text, % "x+0 wp hp 0x200 Border Center BackgroundTrans HWNDhwnd", % max_tier
+						hwnd := LLKGui.Add(v_GUI_name, "Text", "x+0 wp hp 0x200 Border Center BackgroundTrans ", max_tier)
 				}
-				ControlGetPos, x, y,,,, % "ahk_id " hwnd ;get the cells coordinates to place progress-control right onto it (can't use xp yp in cases with taller cells that also contain an icon)
-				If (affixinfo = 2 && item.class != "base jewels" && ilvl != "??") && !InStr(outer_loopfield, "{ fractured") ;get the correct color for the ilvl (unless the mod is fractured)
+				EUI_Position(ControlGetPos, &x, &y, , , hwnd) ;get the cells coordinates to place progress-control right onto it (can't use xp yp in cases with taller cells that also contain an icon)
+				If (affixinfo = 2 && item.class != "base jewels" && ilvl != "??") && !V1InStr(outer_loopfield, "{ fractured") ;get the correct color for the ilvl (unless the mod is fractured)
 				{
 					For index, level in settings.iteminfo.ilevels
 						If (ilvl >= level)
@@ -1803,9 +1818,9 @@ Iteminfo_GUI()
 							color := settings.iteminfo.colors_ilvl.8
 							Break
 						}
-					Gui, %GUI_name%: Add, Progress, % "x"x-1 " y"y-1 " w"UI.wSegment/2 " h"height " Disabled Border BackgroundBlack c" color, 100
+					LLKGui.Add(v_GUI_name, "Progress", "x" x-1 " y" y-1 " w" UI.wSegment/2 " h" height " Disabled Border BackgroundBlack c" color, 100)
 				}
-				Else Gui, %GUI_name%: Add, Progress, % "x"x-1 " y"y-1 " w"UI.wSegment/2 " h"height " Disabled Border BackgroundBlack cBlack", 100
+				Else LLKGui.Add(v_GUI_name, "Progress", "x" x-1 " y" y-1 " w" UI.wSegment/2 " h" height " Disabled Border BackgroundBlack cBlack", 100)
 			}
 		}
 	}
@@ -1821,27 +1836,27 @@ Iteminfo_GUI()
 
 		;If roll_stats.Count()
 		;	Gui, %GUI_name%: Add, Progress, % "xs w" UI.wSegment*UI.segments " Disabled h" UI.hDivider " BackgroundWhite",
-		If db.item_drops[StrReplace(item.name, "foulborn ")]
-			drop_tier := (StrLen(db.item_drops[StrReplace(item.name, "foulborn ")]) > 2) ? Lang_Trans("iteminfo_drop_" db.item_drops[StrReplace(item.name, "foulborn ")]) : db.item_drops[StrReplace(item.name, "foulborn ")]
+		If db.item_drops[V1StrReplace(item.name, "foulborn ")]
+			drop_tier := (StrLen(db.item_drops[V1StrReplace(item.name, "foulborn ")]) > 2) ? Lang_Trans("iteminfo_drop_" db.item_drops[V1StrReplace(item.name, "foulborn ")]) : db.item_drops[V1StrReplace(item.name, "foulborn ")]
 		Else drop_tier := Lang_Trans("iteminfo_drop_unknown")
 		segments := 1, sFiller := UI.segments - (roll_stats.Count() > 1 ? 1 : 0)
-		LLK_PanelDimensions([LLK_StringCase(drop_tier " " Lang_Trans("items_unique"))], settings.iteminfo.fSize, wDrop, hDrop,,, 1)
+		LLK_PanelDimensions(V1Array(LLK_StringCase(drop_tier " " Lang_Trans("items_unique"))), settings.iteminfo.fSize, &wDrop, &hDrop,,, 1)
 		While (wDrop >= UI.wSegment * segments)
 			segments += 0.25
 		wDrop := UI.wSegment * segments, sFiller -= segments, roll_stats_val := roll_stats_max := 0
 		For index, roll in roll_stats
 			roll_stats_val += roll.1, roll_stats_max += roll.2
 		roll_stats_average := Format("{:0.0f}", (roll_stats_val / roll_stats_max) * 100)
-		Gui, %GUI_name%: Show, NA x10000 y10000
-		WinGetPos,,, w, h, % "ahk_id " vars.hwnd.iteminfo.main
-		Gui, %GUI_name%: Hide
+		LLKGui.Show(v_GUI_name, "NA x10000 y10000")
+		EUI_Position(WinGetPos, , , &w, &h, "ahk_id " vars.hwnd.iteminfo.main)
+		LLKGui.Hide(v_GUI_name)
 		If (w >= 50) || qual_scaling
-			Gui, %GUI_name%: Add, Text, % "xs Section Border Right BackgroundTrans cWhite w" UI.wSegment * sFiller, % ""
-		color := InStr(drop_tier, "0") ? "White" : (StrLen(drop_tier) = 2) ? tColors[SubStr(drop_tier, 2, 1)] : tColors[0]
+			LLKGui.Add(v_GUI_name, "Text", "xs Section Border Right BackgroundTrans cWhite w" UI.wSegment * sFiller, "")
+		color := V1InStr(drop_tier, "0") ? "White" : (StrLen(drop_tier) = 2) ? tColors[V1SubStr(drop_tier, 2, 1)] : tColors[0]
 		If !Blank(drop_tier)
 		{
-			Gui, %GUI_name%: Add, Text, % "ys Border Center BackgroundTrans w" wDrop " c" (color = "White" ? "Red" : "Black"), % LLK_StringCase(drop_tier " " Lang_Trans("items_unique"))
-			Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Border BackgroundBlack c" color, 100
+			LLKGui.Add(v_GUI_name, "Text", "ys Border Center BackgroundTrans w" wDrop " c" (color = "White" ? "Red" : "Black"), LLK_StringCase(drop_tier " " Lang_Trans("items_unique")))
+			LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Border BackgroundBlack c" color, 100)
 		}
 		;Gui, %GUI_name%: Add, Text, % "ys Border Center BackgroundTrans cWhite w" wPercent, % Lang_Trans("iteminfo_roll_percent")
 		color := "White"
@@ -1849,42 +1864,42 @@ Iteminfo_GUI()
 			color := (100 - roll_stats_average > key) ? val : color
 		If (roll_stats.Count() > 1)
 		{
-			Gui, %GUI_name%: Add, Text, % "ys Border Center BackgroundTrans w" UI.wSegment " c" (color = "White" && roll_stats.Count() ? "Red" : "Black"), % roll_stats_average
-			Gui, %GUI_name%: Add, Progress, % "xp yp wp hp Border BackgroundBlack HWNDhwnd_roll_percent_total_back c" (!roll_stats.Count() ? tColors[0] : color), 100
+			LLKGui.Add(v_GUI_name, "Text", "ys Border Center BackgroundTrans w" UI.wSegment " c" (color = "White" && roll_stats.Count() ? "Red" : "Black"), roll_stats_average)
+			hwnd_roll_percent_total_back := LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Border BackgroundBlack  c" (!roll_stats.Count() ? tColors[0] : color), 100)
 		}
 	}
 
-	If qual_scaling && !RegExMatch(item.name, "i)morior|tabula") && (item.type = "attack" && item.damage.phys.1 || item.type = "defense")
+	If qual_scaling && !V1RegExMatch(item.name, "i)morior|tabula") && (item.type = "attack" && item.damage.phys.1 || item.type = "defense")
 	{
-		colors := {"armour": "804040", "evasion": "408040", "energy": "404080", "phys": "black"}, object := (item.type = "attack") ? item.damage : item.defenses
-		sockets := Max(RegExMatch(item.class, "i)body.armour|quarterstaves|two.hand|bow|talisman") ? 2 : 1, item.sockets)
-		Gui, %GUI_name%: Add, Text, % "Section xs Border Right w" Max(UI.Segments - (sockets + 1)/2 - (sockets + 1) * object.Count(), 0) * UI.wSegment " h" UI.hSegment, % Lang_Trans("iteminfo_qual_scaling") " "
-		For outer, currency in [(item.type = "defense" ? "scraps" : "whetstone"), "greater_iron", "greater_iron2", "greater_iron3", "greater_iron4"]
+		colors := V1Map("armour", "804040", "evasion", "408040", "energy", "404080", "phys", "black"), v_object := (item.type = "attack") ? item.damage : item.defenses
+		sockets := Max(V1RegExMatch(item.class, "i)body.armour|quarterstaves|two.hand|bow|talisman") ? 2 : 1, item.sockets)
+		LLKGui.Add(v_GUI_name, "Text", "Section xs Border Right w" Max(UI.Segments - (sockets + 1)/2 - (sockets + 1) * v_object.Count(), 0) * UI.wSegment " h" UI.hSegment, Lang_Trans("iteminfo_qual_scaling") " ")
+		For outer, currency in V1Array((item.type = "defense" ? "scraps" : "whetstone"), "greater_iron", "greater_iron2", "greater_iron3", "greater_iron4")
 		{
-			If (outer > sockets + 1) || (outer = 2 && sockets = 4 && object.Count() > 1)
+			If (outer > sockets + 1) || (outer = 2 && sockets = 4 && v_object.Count() > 1)
 				Continue
 			If !vars.pics.iteminfo[currency]
 				vars.pics.iteminfo[currency] := LLK_ImageCache("img\GUI\item info\" currency ".png",, UI.hSegment - 2)
 
-			Gui, %GUI_name%: Add, Picture, % "ys Border", % "HBitmap:*" vars.pics.iteminfo[currency]
+			LLKGui.Add(v_GUI_name, "Picture", "ys Border", "HBitmap:*" vars.pics.iteminfo[currency])
 			If (item.type = "defense")
 			{
-				For index, def in ["armour", "evasion", "energy"]
+				For index, def in V1Array("armour", "evasion", "energy")
 					If item.defenses[def]
 					{
-						Gui, %GUI_name%: Add, Text, % "ys hp Border BackgroundTrans Center w" UI.wSegment, % item.defenses[def][outer]
-						Gui, %GUI_name%: Add, Progress, % "Disabled xp yp wp hp Border BackgroundBlack c" colors[def], 100
+						LLKGui.Add(v_GUI_name, "Text", "ys hp Border BackgroundTrans Center w" UI.wSegment, item.defenses[def][outer])
+						LLKGui.Add(v_GUI_name, "Progress", "Disabled xp yp wp hp Border BackgroundBlack c" colors[def], 100)
 					}
 			}
 			Else
-				For index, dmg in ["phys"]
+				For index, dmg in V1Array("phys")
 					If item.damage[dmg]
-						Gui, %GUI_name%: Add, Text, % "ys hp Border BackgroundTrans Center w" UI.wSegment, % item.damage[dmg][outer]
+						LLKGui.Add(v_GUI_name, "Text", "ys hp Border BackgroundTrans Center w" UI.wSegment, item.damage[dmg][outer])
 		}
 	}
 
-	Gui, %GUI_name%: Show, % "NA AutoSize x10000 y10000" ;show the GUI outside the monitor's area to get dimensions
-	WinGetPos,,, w, h, % "ahk_id " vars.hwnd.iteminfo.main
+	LLKGui.Show(v_GUI_name, "NA AutoSize x10000 y10000") ;show the GUI outside the monitor's area to get dimensions
+	EUI_Position(WinGetPos, , , &w, &h, "ahk_id " vars.hwnd.iteminfo.main)
 	If (settings.general.input_method = 2)
 	{
 		xPos := vars.monitor.x + vars.client.xc + vars.client.h * 0.174 - w
@@ -1902,8 +1917,8 @@ Iteminfo_GUI()
 		xPos := (xPos - w - vars.client.w/200 < vars.client.x) ? vars.client.x : xPos - w - vars.client.w/200
 		yPos := (yPos - h - vars.client.h/100 < vars.client.y) ? vars.client.y : yPos - h - vars.client.h/100
 	}
-	Gui, %GUI_name%: Show, % "NA x"xPos " y"yPos
-	LLK_Overlay(vars.hwnd.iteminfo.main, "show",, GUI_name), LLK_Overlay(hwnd_old, "destroy")
+	LLKGui.Show(v_GUI_name, "NA x" xPos " y" yPos)
+	LLK_Overlay(vars.hwnd.iteminfo.main, "show",, v_GUI_name), LLK_Overlay(hwnd_old, "destroy")
 
 	If (w < UI.wSegment) ;if the tooltip is tiny, it contains no information (item was either not supported or doesn't have anything worthwhile to display, e.g. unscalable uniques)
 		LLK_ToolTip(Lang_Trans("ms_item-info") ": " Lang_Trans("global_nothing"), 1.5,,,, "yellow"), Iteminfo_Close()
@@ -1911,76 +1926,74 @@ Iteminfo_GUI()
 
 Iteminfo_Close(mode := 0) ;closes the tooltip and potential markers, and removes HWNDs
 {
-	local
 	global vars, settings
 
 	LLK_Overlay(vars.hwnd.iteminfo.main, "destroy")
 	If mode
 	{
 		For index in vars.hwnd.iteminfo_markers
-			Gui, iteminfo_marker%index%: Destroy
+			LLKGui.Destroy("iteminfo_marker" index)
 		vars.hwnd.Delete("iteminfo_markers")
 	}
 }
 
-Iteminfo_Compare(string, item_type := "") ;takes a string with item-stats and returns a summary-string for comparisons
+Iteminfo_Compare(v_string, item_type := "") ;takes a string with item-stats and returns a summary-string for comparisons
 {
-	local
 	global vars, settings, db
-
+	__dynamic := V1Map()
+	Parse := v_loop := loopfield_copy := gear_clip := loopfield_original := parse_name := ""
 	resists := "cold,lightning,fire,chaos"
 	attributes := "strength,dexterity,intelligence"
-	result := {}
+	result := V1Map()
 
-	Loop, Parse, resists, `,
-		result["to_"A_LoopField "_resistance"] := 0 ;set stats to 0 as a baseline
+	Loop Parse resists, "`,"
+		result["to_" A_LoopField "_resistance"] := 0 ;set stats to 0 as a baseline
 
-	Loop, Parse, attributes, `,
-		result["to_"A_LoopField] := 0 ;set stats to 0 as a baseline
+	Loop Parse attributes, "`,"
+		result["to_" A_LoopField] := 0 ;set stats to 0 as a baseline
 
-	Loop, Parse, string, `n, `r ;remove roll-ranges from the item-data
+	Loop Parse v_string, "`n", "`r" ;remove roll-ranges from the item-data
 	{
-		If InStr(A_LoopField, "{") || (A_LoopField = "")
+		If V1InStr(A_LoopField, "{") || (A_LoopField = "")
 			continue
-		Loop, % LLK_InStrCount(A_LoopField, "(")
-			parse_remove%A_Index% := SubStr(A_LoopField, InStr(A_LoopField, "(",,, A_Index), InStr(A_LoopField, ")",,, A_Index) - InStr(A_LoopField, "(",,, A_Index) + 1)
-		loop := 1
+		Loop LLK_InStrCount(A_LoopField, "(")
+			__dynamic["parse_remove" A_Index] := V1SubStr(A_LoopField, V1InStr(A_LoopField, "(",,, A_Index), V1InStr(A_LoopField, ")",,, A_Index) - V1InStr(A_LoopField, "(",,, A_Index) + 1)
+		v_loop := 1
 		parse := A_LoopField
 		loopfield_copy := A_LoopField
-		While InStr(parse, parse_remove%loop%) && (parse_remove%loop% != "")
+		While V1InStr(parse, __dynamic["parse_remove" v_loop]) && (__dynamic["parse_remove" v_loop] != "")
 		{
 			If (A_Index > LLK_InStrCount(loopfield_copy, "("))
 				break
-			parse := InStr(parse, " " parse_remove%loop%) ? StrReplace(parse, " " parse_remove%loop%) : StrReplace(parse, parse_remove%loop%)
-			loop += 1
+			parse := V1InStr(parse, " " __dynamic["parse_remove" v_loop]) ? V1StrReplace(parse, " " __dynamic["parse_remove" v_loop]) : V1StrReplace(parse, __dynamic["parse_remove" v_loop])
+			v_loop += 1
 		}
 		gear_clip .= parse "`n" ;create new string without roll-ranges
 	}
 
-	Loop, Parse, gear_clip, `n ;parse the new string
+	Loop Parse gear_clip, "`n" ;parse the new string
 	{
-		If (A_LoopField = "") || ((item_type = "attack") && InStr(A_LoopField, "adds ") && InStr(A_LoopField, "damage") && !InStr(A_LoopField, "spell"))
-		|| ((item_type = "attack") && InStr(A_LoopField, "increased physical damage")) ;skip flat and % dmg mods since dps comparison already covers potential losses of desired mods
+		If (A_LoopField = "") || ((item_type = "attack") && V1InStr(A_LoopField, "adds ") && V1InStr(A_LoopField, "damage") && !V1InStr(A_LoopField, "spell")) || ((item_type = "attack") && V1InStr(A_LoopField, "increased physical damage"))
 			continue
 
 		loopfield_original := A_LoopField
-		If (InStr(A_LoopField, "adds") || InStr(A_LoopField, "added")) && InStr(A_LoopField, "to") ;mods with 'x to y' need a backup string to save their text (because of reasons I can't fully remember)
+		If (V1InStr(A_LoopField, "adds") || V1InStr(A_LoopField, "added")) && V1InStr(A_LoopField, "to") ;mods with 'x to y' need a backup string to save their text (because of reasons I can't fully remember)
 		{
 			loopfield_copy := A_LoopField
-			Loop, Parse, loopfield_copy
+			Loop Parse loopfield_copy
 			{
 				If (A_Index = 1)
 					loopfield_copy := ""
 				If LLK_IsType(A_LoopField, "alpha")
-					loopfield_copy .= StrReplace(A_LoopField, " ", "_")
+					loopfield_copy .= V1StrReplace(A_LoopField, " ", "_")
 			}
 		}
-		While InStr(loopfield_copy, "__")
-			loopfield_copy := StrReplace(loopfield_copy, "__", "_")
-		While (SubStr(loopfield_copy, 1, 1) = "_")
-			loopfield_copy := SubStr(loopfield_copy, 2)
+		While V1InStr(loopfield_copy, "__")
+			loopfield_copy := V1StrReplace(loopfield_copy, "__", "_")
+		While (V1SubStr(loopfield_copy, 1, 1) = "_")
+			loopfield_copy := V1SubStr(loopfield_copy, 2)
 
-		Loop, Parse, % (InStr(A_LoopField, "adds") || InStr(A_LoopField, "added")) && InStr(A_LoopField, "to") ? StrReplace(A_LoopField, " to ", "|",, 1) : A_LoopField
+		Loop Parse (V1InStr(A_LoopField, "adds") || V1InStr(A_LoopField, "added")) && V1InStr(A_LoopField, "to") ? V1StrReplace(A_LoopField, " to ", "|",, 1) : A_LoopField
 		{
 			If (A_Index = 1)
 			{
@@ -1990,83 +2003,83 @@ Iteminfo_Compare(string, item_type := "") ;takes a string with item-stats and re
 			If IsNumber(A_LoopField) || (A_LoopField = "|") || (A_LoopField = ".")
 				parse .= A_LoopField
 			If LLK_IsType(A_LoopField, "alpha")
-				parse_name .= StrReplace(A_LoopField, " ", "_")
+				parse_name .= V1StrReplace(A_LoopField, " ", "_")
 			;If (A_LoopField = "%")
 			;	parse_name .= "percent_"
 		}
-		If InStr(parse, "|")
-			parse := Format("{:0.0f}", (SubStr(parse, 1, InStr(parse, "|") - 1) + SubStr(parse, InStr(parse, "|") + 1)) / 2)
+		If V1InStr(parse, "|")
+			parse := Format("{:0.0f}", (V1SubStr(parse, 1, V1InStr(parse, "|") - 1) + V1SubStr(parse, V1InStr(parse, "|") + 1)) / 2)
 
-		While InStr(parse_name, "__")
-			parse_name := StrReplace(parse_name, "__", "_")
-		While (SubStr(parse_name, 1, 1) = "_")
-			parse_name := SubStr(parse_name, 2)
+		While V1InStr(parse_name, "__")
+			parse_name := V1StrReplace(parse_name, "__", "_")
+		While (V1SubStr(parse_name, 1, 1) = "_")
+			parse_name := V1SubStr(parse_name, 2)
 
 		If (parse = "") ;if mod is not numeric, save it as 'absolute', e.g. "hits cannot be evaded"
-			%parse_name% := "absolute"
+			__dynamic[parse_name] := "absolute"
 		Else
 		{
-			If InStr(parse_name, "all_attributes") ;if the mod is +x to all attributes, add x to every attribute
+			If V1InStr(parse_name, "all_attributes") ;if the mod is +x to all attributes, add x to every attribute
 			{
-				Loop, Parse, attributes, `,
-					result["to_"A_LoopField] += parse
+				Loop Parse attributes, "`,"
+					result["to_" A_LoopField] += parse
 			}
-			Else If (InStr(parse_name, "strength") || InStr(parse_name, "dexterity") || InStr(parse_name, "intelligence")) && InStr(parse_name, "and") ;for hybrid attribute-mods, add x to the corresponding attributes
+			Else If (V1InStr(parse_name, "strength") || V1InStr(parse_name, "dexterity") || V1InStr(parse_name, "intelligence")) && V1InStr(parse_name, "and") ;for hybrid attribute-mods, add x to the corresponding attributes
 			{
-				Loop, Parse, attributes, `,
+				Loop Parse attributes, "`,"
 				{
-					If InStr(parse_name, A_LoopField)
-						result["to_"A_LoopField] += parse
+					If V1InStr(parse_name, A_LoopField)
+						result["to_" A_LoopField] += parse
 				}
 				continue
 			}
-			Else If InStr(parse_name, "all_elemental") && !InStr(parse_name, "minion") ;for all-res mods, add x to every resistance
+			Else If V1InStr(parse_name, "all_elemental") && !V1InStr(parse_name, "minion") ;for all-res mods, add x to every resistance
 			{
-				Loop, Parse, resists, `,
+				Loop Parse resists, "`,"
 				{
 					If (A_LoopField = "chaos")
 						continue
-					result["to_"A_LoopField "_resistance"] += parse
+					result["to_" A_LoopField "_resistance"] += parse
 				}
 				continue
 			}
-			Else If (InStr(parse_name, "resistance") && InStr(parse_name, "and") && !InStr(parse_name, "minion") && !InStr(parse_name, "maximum")) ;for hybrid res-mods, add x to the corresponding resistances
+			Else If (V1InStr(parse_name, "resistance") && V1InStr(parse_name, "and") && !V1InStr(parse_name, "minion") && !V1InStr(parse_name, "maximum")) ;for hybrid res-mods, add x to the corresponding resistances
 			{
-				Loop, Parse, resists, `,
+				Loop Parse resists, "`,"
 				{
-					If InStr(parse_name, A_LoopField)
-						result["to_"A_LoopField "_resistance"] += parse
+					If V1InStr(parse_name, A_LoopField)
+						result["to_" A_LoopField "_resistance"] += parse
 				}
 				continue
 			}
 			Else
 			{
-				If (InStr(loopfield_original, "adds") || InStr(loopfield_original, "added")) && InStr(loopfield_original, "to")
-					%loopfield_copy% += parse
-				Else %parse_name% += parse
+				If (V1InStr(loopfield_original, "adds") || V1InStr(loopfield_original, "added")) && V1InStr(loopfield_original, "to")
+					__dynamic[loopfield_copy] := (IsNumber(__dynamic[loopfield_copy]) ? __dynamic[loopfield_copy] : 0) + parse
+				Else __dynamic[parse_name] := (IsNumber(__dynamic[parse_name]) ? __dynamic[parse_name] : 0) + parse
 			}
 		}
-		If (InStr(loopfield_original, "adds") || InStr(loopfield_original, "added")) && InStr(loopfield_original, "to")
-			result[loopfield_copy] := %loopfield_copy%
-		Else result[parse_name] := %parse_name%
+		If (V1InStr(loopfield_original, "adds") || V1InStr(loopfield_original, "added")) && V1InStr(loopfield_original, "to")
+			result[loopfield_copy] := __dynamic[loopfield_copy]
+		Else result[parse_name] := __dynamic[parse_name]
 	}
 
 	For key, val in result ;parse all results and store them in a string
 	{
 		If (A_Index = 1)
-			string := ""
-		string .= key "=" val "`n"
+			v_string := ""
+		v_string .= key "=" val "`n"
 	}
-	While (SubStr(string, 0) = "`n")
-		string := SubStr(string, 1, -1)
-	Return string
+	While (V1SubStr(v_string, 0) = "`n")
+		v_string := V1SubStr(v_string, 1, -1)
+	Return v_string
 }
 
 Iteminfo_ModgroupCheck(name, mode := 0) ;check the affix-name to determine if the mods belongs to a certain mod-group
 {
-	local
 	global vars, settings
-
+	__dynamic := V1Map()
+	parse := ""
 	If (settings.general.lang_client != "english")
 		Return
 
@@ -2074,78 +2087,76 @@ Iteminfo_ModgroupCheck(name, mode := 0) ;check the affix-name to determine if th
 		parse := "abyss,bestiary,delve,incursion,syndicate,shaper,elder,crusader,redeemer,hunter,warlord,essence,infamous"
 	Else parse := "abyss,essence"
 
-	abyss := (vars.poe_version ? ["veiled", "amanamu", "kurgal", "ulaman", "lightless"] : ["abyssal"])
-	bestiary := ["saqawal", "farrul", "craiceann", "fenumus"]
-	delve := ["subterranean", "of the underground"]
-	incursion := ["Citaqualotl", "Guatelitzi", "Matatl", "Tacati", "Topotante", "Xopec"]
-	syndicate := ["chosen", "veil", "of the order"]
-	shaper := ["shaper", "shaping"]
-	elder := ["elder"]
-	crusader := ["crusader", " crusade"]
-	redeemer := ["redeemer", "redemption"]
-	hunter := ["hunter's", " hunt"]
-	warlord := ["warlord", "conquest"]
-	essence := ["essences", " essence"]
-	infamous := ["infamous", "of infamy"]
+	__dynamic["abyss"] := (vars.poe_version ? V1Array("veiled", "amanamu", "kurgal", "ulaman", "lightless") : V1Array("abyssal"))
+	__dynamic["bestiary"] := V1Array("saqawal", "farrul", "craiceann", "fenumus")
+	__dynamic["delve"] := V1Array("subterranean", "of the underground")
+	__dynamic["incursion"] := V1Array("Citaqualotl", "Guatelitzi", "Matatl", "Tacati", "Topotante", "Xopec")
+	__dynamic["syndicate"] := V1Array("chosen", "veil", "of the order")
+	__dynamic["shaper"] := V1Array("shaper", "shaping")
+	__dynamic["elder"] := V1Array("elder")
+	__dynamic["crusader"] := V1Array("crusader", " crusade")
+	__dynamic["redeemer"] := V1Array("redeemer", "redemption")
+	__dynamic["hunter"] := V1Array("hunter's", " hunt")
+	__dynamic["warlord"] := V1Array("warlord", "conquest")
+	__dynamic["essence"] := V1Array("essences", " essence")
+	__dynamic["infamous"] := V1Array("infamous", "of infamy")
 
-	Loop, Parse, parse, `,
-		For key, val in %A_LoopField%
-			If InStr(name, val) && !InStr(name, "flame shaper's")
+	Loop Parse parse, "`,"
+		For key, val in __dynamic[A_LoopField]
+			If V1InStr(name, val) && !V1InStr(name, "flame shaper's")
 				Return A_LoopField
 }
 
-Iteminfo_ModHighlight(string, mode := 0, implicit := 0) ;check if mod is highlighted or blacklisted
+Iteminfo_ModHighlight(v_string, mode := 0, implicit := 0) ;check if mod is highlighted or blacklisted
 {
-	local
 	global vars, settings
 
+	ErrorLevel := ""
 	item := vars.iteminfo.item, highlight := vars.iteminfo.highlight, blacklist := vars.iteminfo.blacklist ;short-cut variables
 	itemchecker_highlight_parse := "+-.()%", itemchecker_rule_applies := ""
 	implicit_check := !implicit ? "global" : "implicits" ;simple flag to facilitate handling objects
-	string := InStr(string, ":") ? SubStr(string, InStr(string, ":") + 2) : string, string := StrReplace(string, "`n", ";")
-	string := StrReplace(string, " (fractured)"), string := StrReplace(string, " (crafted)"), string := StrReplace(string, " (mutated)")
+	v_string := V1InStr(v_string, ":") ? V1SubStr(v_string, V1InStr(v_string, ":") + 2) : v_string, v_string := V1StrReplace(v_string, "`n", ";")
+	v_string := V1StrReplace(v_string, " (fractured)"), v_string := V1StrReplace(v_string, " (crafted)"), v_string := V1StrReplace(v_string, " (mutated)")
 
-	If Lang_Match(string, vars.lang.mods_eldritch_targets, 0) ;remove singular/plural distinction from this mod so they don't have to be highlighted as (un)desired separately
+	If Lang_Match(v_string, vars.lang.mods_eldritch_targets, 0) ;remove singular/plural distinction from this mod so they don't have to be highlighted as (un)desired separately
 		For index, val in vars.lang.mods_eldritch_targets
-			string := (A_Index = 1) ? "" : string, string .= val
+			v_string := (A_Index = 1) ? "" : v_string, v_string .= val
 
-	string := Iteminfo_ModRangeRemove(string)
-	Loop, Parse, string ;parse string handed to function character by character
+	v_string := Iteminfo_ModRangeRemove(v_string)
+	Loop Parse v_string ;parse string handed to function character by character
 	{
 		If (A_Index = 1)
-			string := "" ;clear string
-		If !IsNumber(A_LoopField) && !InStr(itemchecker_highlight_parse, A_LoopField) ;remove numbers and numerical signs
-			string .= A_LoopField
+			v_string := "" ;clear string
+		If !IsNumber(A_LoopField) && !V1InStr(itemchecker_highlight_parse, A_LoopField) ;remove numbers and numerical signs
+			v_string .= A_LoopField
 	}
 
-	While (SubStr(string, 1, 1) = " ")
-		string := SubStr(string, 2)
-	While (SubStr(string, 0, 1) = " ")
-		string := SubStr(string, 1, -1)
-	While InStr(string, "  ")
-		string := StrReplace(string, "  ", " ")
+	While (V1SubStr(v_string, 1, 1) = " ")
+		v_string := V1SubStr(v_string, 2)
+	While (V1SubStr(v_string, 0, 1) = " ")
+		v_string := V1SubStr(v_string, 1, -1)
+	While V1InStr(v_string, "  ")
+		v_string := V1StrReplace(v_string, "  ", " ")
 
-	string := StrReplace(string, "; ", ";")
+	v_string := V1StrReplace(v_string, "; ", ";")
 
 	If (mode = "parse")
-		Return string
+		Return v_string
 
 	If !implicit ;if mod is not an implicit, check if global rules/overrides apply
 	{
-		If settings.iteminfo.rules.hitgain && (InStr(string, "life per enemy") || InStr(string, "mana per enemy"))
+		If settings.iteminfo.rules.hitgain && (V1InStr(v_string, "life per enemy") || V1InStr(v_string, "mana per enemy"))
 			itemchecker_rule_applies := -1
-		If settings.iteminfo.rules.spells && (InStr(string, " to spell") || (InStr(string, "spell damage") && !InStr(string, "suppress") && !InStr(string, "block")) || InStr(string, " for spell")
-		|| InStr(string, "spell skill") || InStr(string, "added spell") || (InStr(string, "with spell") && !InStr(string, "gain ")))
+		If settings.iteminfo.rules.spells && (V1InStr(v_string, " to spell") || (V1InStr(v_string, "spell damage") && !V1InStr(v_string, "suppress") && !V1InStr(v_string, "block")) || V1InStr(v_string, " for spell") || V1InStr(v_string, "spell skill") || V1InStr(v_string, "added spell") || (V1InStr(v_string, "with spell") && !V1InStr(v_string, "gain ")))
 			itemchecker_rule_applies := -1
-		If settings.iteminfo.rules.attacks && (InStr(string, "increased physical damage") || (InStr(string, "adds") && InStr(string, " damage") && !InStr(string, "to spell") && (item.type = "attack"))
-		|| ((InStr(string, "increased") || InStr(string, "added") || InStr(string, "adds")) && (InStr(string, "with") && !InStr(string, "speed") || InStr(string, "to")) && InStr(string, " attack")) || InStr(string, "attack damage"))
+		If settings.iteminfo.rules.attacks && (V1InStr(v_string, "increased physical damage") || (V1InStr(v_string, "adds") && V1InStr(v_string, " damage") && !V1InStr(v_string, "to spell") && (item.type = "attack")) || ((V1InStr(v_string, "increased") || V1InStr(v_string, "added") || V1InStr(v_string, "adds")) && (V1InStr(v_string, "with") && !V1InStr(v_string, "speed") || V1InStr(v_string, "to")) && V1InStr(v_string, " attack")) || V1InStr(v_string, "attack damage"))
 			itemchecker_rule_applies := -1
-		If settings.iteminfo.rules.crit && (InStr(string, "critical strike"))
+		If settings.iteminfo.rules.crit && (V1InStr(v_string, "critical strike"))
 			itemchecker_rule_applies := -1
 
 		If (item.type = "attack") || (itemchecker_rule_applies != "")
 		{
-			If (itemchecker_rule_applies = "") && settings.iteminfo.rules.res_weapons && (InStr(string, "resistance") && !InStr(string, "penetrate"))
+			If (itemchecker_rule_applies = "") && settings.iteminfo.rules.res_weapons && (V1InStr(v_string, "resistance") && !V1InStr(v_string, "penetrate"))
 				itemchecker_rule_applies := -1
 			If (itemchecker_rule_applies != "")
 			{
@@ -2160,7 +2171,7 @@ Iteminfo_ModHighlight(string, mode := 0, implicit := 0) ;check if mod is highlig
 
 		If (item.type = "defense") || (item.type = "jewelry")
 		{
-			If settings.iteminfo.rules.res && InStr(string, "to ") && InStr(string, " resistance") && !InStr(string, "minion")
+			If settings.iteminfo.rules.res && V1InStr(v_string, "to ") && V1InStr(v_string, " resistance") && !V1InStr(v_string, "minion")
 				itemchecker_rule_applies := "+1"
 			If (itemchecker_rule_applies != "")
 			{
@@ -2178,194 +2189,195 @@ Iteminfo_ModHighlight(string, mode := 0, implicit := 0) ;check if mod is highlig
 	{
 		If !implicit && (item.class != "") && (item.class_copy != "")
 		{
-			If highlight[item.class_copy].HasKey(string) ;explicit is marked as desired (class-specific)
+			If highlight[item.class_copy].HasKey(v_string) ;explicit is marked as desired (class-specific)
 				Return +2
-			Else If blacklist[item.class_copy].HasKey(string) ;explicit is marked as undesired (class-specific)
+			Else If blacklist[item.class_copy].HasKey(v_string) ;explicit is marked as undesired (class-specific)
 				Return -2
 		}
-		If implicit && !highlight.implicits.HasKey(string) && !blacklist.implicits.HasKey(string) ;implicit is not marked
+		If implicit && !highlight.implicits.HasKey(v_string) && !blacklist.implicits.HasKey(v_string) ;implicit is not marked
 			Return 0
-		If !implicit && !highlight.global.HasKey(string) && !blacklist.global.HasKey(string) && !highlight[item.class].HasKey(string) && !blacklist[item.class].HasKey(string) ;explicit is not marked
+		If !implicit && !highlight.global.HasKey(v_string) && !blacklist.global.HasKey(v_string) && !highlight[item.class].HasKey(v_string) && !blacklist[item.class].HasKey(v_string) ;explicit is not marked
 			Return 0
-		Else If highlight[implicit_check].HasKey(string) ;mod is desired (global)
+		Else If highlight[implicit_check].HasKey(v_string) ;mod is desired (global)
 			Return +1
-		Else If blacklist[implicit_check].HasKey(string) ;mod is undesired (global)
+		Else If blacklist[implicit_check].HasKey(v_string) ;mod is undesired (global)
 			Return -1
 	}
 
 	If (mode = 1) ;mod was left-clicked
 	{
-		If !implicit && (highlight[item.class_copy].HasKey(string) || blacklist[item.class_copy].HasKey(string))
+		If !implicit && (highlight[item.class_copy].HasKey(v_string) || blacklist[item.class_copy].HasKey(v_string))
 		{
 			LLK_ToolTip(Lang_Trans("iteminfo_clearfirst"), 1.5,,,, "yellow")
 			Return -1
 		}
 		If !IsObject(highlight[implicit_check])
-			highlight[implicit_check] := {}
-		If !highlight[implicit_check].HasKey(string) ;mod is not highlighted: add it to highlighted mods and save
+			highlight[implicit_check] := V1Map()
+		If !highlight[implicit_check].HasKey(v_string) ;mod is not highlighted: add it to highlighted mods and save
 		{
-			highlight[implicit_check][string] := 1
-			IniWrite, % Iteminfo_ModHighlightString(highlight[implicit_check]), % "ini" vars.poe_version "\item-checker.ini", % "highlighting "settings.iteminfo.profile, % !implicit ? "highlight" : "highlight implicits"
-			If blacklist[implicit_check].HasKey(string) ;if mod was previously blacklisted, remove it from there and save the blacklist
+			highlight[implicit_check][v_string] := 1
+			ErrorLevel := EUI_Status(IniWrite, Iteminfo_ModHighlightString(highlight[implicit_check]), "ini" vars.poe_version "\item-checker.ini", "highlighting " settings.iteminfo.profile, !implicit ? "highlight" : "highlight implicits")
+			If blacklist[implicit_check].HasKey(v_string) ;if mod was previously blacklisted, remove it from there and save the blacklist
 			{
-				blacklist[implicit_check].Delete(string)
-				IniWrite, % Iteminfo_ModHighlightString(blacklist[implicit_check]), % "ini" vars.poe_version "\item-checker.ini", % "highlighting "settings.iteminfo.profile, % !implicit ? "blacklist" : "blacklist implicits"
+				blacklist[implicit_check].Delete(v_string)
+				ErrorLevel := EUI_Status(IniWrite, Iteminfo_ModHighlightString(blacklist[implicit_check]), "ini" vars.poe_version "\item-checker.ini", "highlighting " settings.iteminfo.profile, !implicit ? "blacklist" : "blacklist implicits")
 			}
 			Return 1
 		}
 		Else ;mod is highlighted: remove it from highlighted mods and save
 		{
-			highlight[implicit_check].Delete(string)
-			IniWrite, % Iteminfo_ModHighlightString(highlight[implicit_check]), % "ini" vars.poe_version "\item-checker.ini", % "highlighting "settings.iteminfo.profile, % !implicit ? "highlight" : "highlight implicits"
+			highlight[implicit_check].Delete(v_string)
+			ErrorLevel := EUI_Status(IniWrite, Iteminfo_ModHighlightString(highlight[implicit_check]), "ini" vars.poe_version "\item-checker.ini", "highlighting " settings.iteminfo.profile, !implicit ? "highlight" : "highlight implicits")
 			Return 0
 		}
 	}
 	Else If (mode = -1) ;mod was long-leftclicked
 	{
 		If !IsObject(highlight[item.class_copy])
-			highlight[item.class_copy] := {}
-		If !highlight[item.class_copy].HasKey(string) ;mod is not highlighted: add it to class-specific highlighted mods and save
+			highlight[item.class_copy] := V1Map()
+		If !highlight[item.class_copy].HasKey(v_string) ;mod is not highlighted: add it to class-specific highlighted mods and save
 		{
-			highlight[item.class_copy][string] := 1
-			IniWrite, % Iteminfo_ModHighlightString(highlight[item.class_copy]), % "ini" vars.poe_version "\item-checker.ini", % "highlighting "settings.iteminfo.profile, % "highlight "item.class_copy
-			If blacklist[item.class_copy].HasKey(string) ;if mod was previously blacklisted, remove it from there and save the blacklist
+			highlight[item.class_copy][v_string] := 1
+			ErrorLevel := EUI_Status(IniWrite, Iteminfo_ModHighlightString(highlight[item.class_copy]), "ini" vars.poe_version "\item-checker.ini", "highlighting " settings.iteminfo.profile, "highlight " item.class_copy)
+			If blacklist[item.class_copy].HasKey(v_string) ;if mod was previously blacklisted, remove it from there and save the blacklist
 			{
-				blacklist[item.class_copy].Delete(string)
-				IniWrite, % Iteminfo_ModHighlightString(blacklist[item.class_copy]), % "ini" vars.poe_version "\item-checker.ini", % "highlighting "settings.iteminfo.profile, % "blacklist "item.class_copy
+				blacklist[item.class_copy].Delete(v_string)
+				ErrorLevel := EUI_Status(IniWrite, Iteminfo_ModHighlightString(blacklist[item.class_copy]), "ini" vars.poe_version "\item-checker.ini", "highlighting " settings.iteminfo.profile, "blacklist " item.class_copy)
 			}
 			Return 2
 		}
 		Else ;mod is highlighted: remove it from class-specific highlighted mods and save
 		{
-			highlight[item.class_copy].Delete(string)
-			IniWrite, % Iteminfo_ModHighlightString(highlight[item.class_copy]), % "ini" vars.poe_version "\item-checker.ini", % "highlighting "settings.iteminfo.profile, % "highlight "item.class_copy
+			highlight[item.class_copy].Delete(v_string)
+			ErrorLevel := EUI_Status(IniWrite, Iteminfo_ModHighlightString(highlight[item.class_copy]), "ini" vars.poe_version "\item-checker.ini", "highlighting " settings.iteminfo.profile, "highlight " item.class_copy)
 			Return 0
 		}
 	}
 	If (mode = 2) ;mod was right-clicked
 	{
-		If !implicit && (blacklist[item.class_copy].HasKey(string) || highlight[item.class_copy].HasKey(string))
+		If !implicit && (blacklist[item.class_copy].HasKey(v_string) || highlight[item.class_copy].HasKey(v_string))
 		{
 			LLK_ToolTip(Lang_Trans("iteminfo_clearfirst"), 1.5,,,, "yellow")
 			Return -1
 		}
 		If !IsObject(blacklist[implicit_check])
-			blacklist[implicit_check] := {}
-		If !blacklist[implicit_check].HasKey(string) ;mod is not blacklisted: add it to blacklisted mods and save
+			blacklist[implicit_check] := V1Map()
+		If !blacklist[implicit_check].HasKey(v_string) ;mod is not blacklisted: add it to blacklisted mods and save
 		{
-			blacklist[implicit_check][string] := 1
-			IniWrite, % Iteminfo_ModHighlightString(blacklist[implicit_check]), % "ini" vars.poe_version "\item-checker.ini", % "highlighting "settings.iteminfo.profile, % !implicit ? "blacklist" : "blacklist implicits"
-			If highlight[implicit_check].HasKey(string) ;if mod was previously highlighted, remove it from there and save the highlights
+			blacklist[implicit_check][v_string] := 1
+			ErrorLevel := EUI_Status(IniWrite, Iteminfo_ModHighlightString(blacklist[implicit_check]), "ini" vars.poe_version "\item-checker.ini", "highlighting " settings.iteminfo.profile, !implicit ? "blacklist" : "blacklist implicits")
+			If highlight[implicit_check].HasKey(v_string) ;if mod was previously highlighted, remove it from there and save the highlights
 			{
-				highlight[implicit_check].Delete(string)
-				IniWrite, % Iteminfo_ModHighlightString(highlight[implicit_check]), % "ini" vars.poe_version "\item-checker.ini", % "highlighting "settings.iteminfo.profile, % !implicit ? "highlight" : "highlight implicits"
+				highlight[implicit_check].Delete(v_string)
+				ErrorLevel := EUI_Status(IniWrite, Iteminfo_ModHighlightString(highlight[implicit_check]), "ini" vars.poe_version "\item-checker.ini", "highlighting " settings.iteminfo.profile, !implicit ? "highlight" : "highlight implicits")
 			}
 			Return 1
 		}
 		Else ;mod is blacklisted: remove it from blacklisted mods and save
 		{
-			blacklist[implicit_check].Delete(string)
-			IniWrite, % Iteminfo_ModHighlightString(blacklist[implicit_check]), % "ini" vars.poe_version "\item-checker.ini", % "highlighting "settings.iteminfo.profile, % !implicit ? "blacklist" : "blacklist implicits"
+			blacklist[implicit_check].Delete(v_string)
+			ErrorLevel := EUI_Status(IniWrite, Iteminfo_ModHighlightString(blacklist[implicit_check]), "ini" vars.poe_version "\item-checker.ini", "highlighting " settings.iteminfo.profile, !implicit ? "blacklist" : "blacklist implicits")
 			Return 0
 		}
 	}
 	Else If (mode = -2) ;mod was long-rightclicked
 	{
 		If !IsObject(blacklist[item.class_copy])
-			blacklist[item.class_copy] := {}
-		If !blacklist[item.class_copy].HasKey(string) ;mod is not blacklisted: add it to class-specific blacklisted mods and save
+			blacklist[item.class_copy] := V1Map()
+		If !blacklist[item.class_copy].HasKey(v_string) ;mod is not blacklisted: add it to class-specific blacklisted mods and save
 		{
-			blacklist[item.class_copy][string] := 1
-			IniWrite, % Iteminfo_ModHighlightString(blacklist[item.class_copy]), % "ini" vars.poe_version "\item-checker.ini", % "highlighting "settings.iteminfo.profile, % "blacklist "item.class_copy
-			If highlight[item.class_copy].HasKey(string) ;if mod was previously highlighted, remove it from there and save the highlights
+			blacklist[item.class_copy][v_string] := 1
+			ErrorLevel := EUI_Status(IniWrite, Iteminfo_ModHighlightString(blacklist[item.class_copy]), "ini" vars.poe_version "\item-checker.ini", "highlighting " settings.iteminfo.profile, "blacklist " item.class_copy)
+			If highlight[item.class_copy].HasKey(v_string) ;if mod was previously highlighted, remove it from there and save the highlights
 			{
-				highlight[item.class_copy].Delete(string)
-				IniWrite, % Iteminfo_ModHighlightString(highlight[item.class_copy]), % "ini" vars.poe_version "\item-checker.ini", % "highlighting "settings.iteminfo.profile, % "highlight "item.class_copy
+				highlight[item.class_copy].Delete(v_string)
+				ErrorLevel := EUI_Status(IniWrite, Iteminfo_ModHighlightString(highlight[item.class_copy]), "ini" vars.poe_version "\item-checker.ini", "highlighting " settings.iteminfo.profile, "highlight " item.class_copy)
 			}
 			Return 2
 		}
 		Else ;mod is blacklisted: remove it from class-specific blacklist and save
 		{
-			blacklist[item.class_copy].Delete(string)
-			IniWrite, % Iteminfo_ModHighlightString(blacklist[item.class_copy]), % "ini" vars.poe_version "\item-checker.ini", % "highlighting "settings.iteminfo.profile, % "blacklist "item.class_copy
+			blacklist[item.class_copy].Delete(v_string)
+			ErrorLevel := EUI_Status(IniWrite, Iteminfo_ModHighlightString(blacklist[item.class_copy]), "ini" vars.poe_version "\item-checker.ini", "highlighting " settings.iteminfo.profile, "blacklist " item.class_copy)
 			Return 0
 		}
 	}
 }
 
-Iteminfo_ModHighlightString(object) ;dump highlighting info into a string in order to save it in the ini-file
+Iteminfo_ModHighlightString(v_object) ;dump highlighting info into a string in order to save it in the ini-file
 {
-	local
-
-	For key in object
-		string .= "|" key "|"
-	Return string
+	v_string := ""
+	For key in v_object
+		v_string .= "|" key "|"
+	Return v_string
 }
 
 Iteminfo_ModInvert(cHWND)
 {
-	local
 	global vars, settings
 
-	mod := LLK_HasVal(vars.hwnd.iteminfo.inverted_mods, cHWND)
+	v_string := ""
+	v_mod := LLK_HasVal(vars.hwnd.iteminfo.inverted_mods, cHWND)
 
-	If InStr(A_ThisHotkey, "RButton") && !vars.iteminfo.inverted_mods[mod] || InStr(A_ThisHotkey, "LButton") && vars.iteminfo.inverted_mods[mod]
+	If V1InStr(A_ThisHotkey, "RButton") && !vars.iteminfo.inverted_mods[v_mod] || V1InStr(A_ThisHotkey, "LButton") && vars.iteminfo.inverted_mods[v_mod]
 		Return
 
-	If InStr(A_ThisHotkey, "RButton")
-		vars.iteminfo.inverted_mods.Delete(mod)
-	Else vars.iteminfo.inverted_mods[mod] := 1
+	If V1InStr(A_ThisHotkey, "RButton")
+		vars.iteminfo.inverted_mods.Delete(v_mod)
+	Else vars.iteminfo.inverted_mods[v_mod] := 1
 	For key, val in vars.iteminfo.inverted_mods
-		string .= "|" key "|"
-	IniWrite, % string, % "ini" vars.poe_version "\item-checker.ini", inverted mods, invert
+		v_string .= "|" key "|"
+	ErrorLevel := EUI_Status(IniWrite, v_string, "ini" vars.poe_version "\item-checker.ini", "inverted mods", "invert")
 	Iteminfo(1)
 }
 
-Iteminfo_ModRangeRemove(string) ;takes mod-text string and returns it without roll-ranges
+Iteminfo_ModRangeRemove(v_string) ;takes mod-text string and returns it without roll-ranges
 {
-	local
+	__dynamic := V1Map()
+	removed_text := ""
+	If !V1InStr(v_string, "(")
+		Return v_string
 
-	If !InStr(string, "(")
-		Return string
-
-	Loop, % LLK_InStrCount(string, "(")
+	Loop LLK_InStrCount(v_string, "(")
 	{
-		parse_remove%A_Index% := SubStr(string, InStr(string, "(",,, A_Index), InStr(string, ")",,, A_Index) - InStr(string, "(",,, A_Index) + 1)
-		removed_text .= parse_remove%A_Index% ","
+		__dynamic["parse_remove" A_Index] := V1SubStr(v_string, V1InStr(v_string, "(",,, A_Index), V1InStr(v_string, ")",,, A_Index) - V1InStr(v_string, "(",,, A_Index) + 1)
+		removed_text .= __dynamic["parse_remove" A_Index] ","
 	}
-	loop := 1
-	parse := string
-	string_copy := string
-	While InStr(parse, parse_remove%loop%) && (parse_remove%loop% != "")
+	v_loop := 1
+	parse := v_string
+	string_copy := v_string
+	While V1InStr(parse, __dynamic["parse_remove" v_loop]) && (__dynamic["parse_remove" v_loop] != "")
 	{
-		If InStr(parse_remove%loop%, " sec)")
+		If V1InStr(__dynamic["parse_remove" v_loop], " sec)")
 		{
-			loop += 1
+			v_loop += 1
 			continue
 		}
 		If (A_Index > LLK_InStrCount(string_copy, "("))
 			break
-		parse := InStr(parse, " " parse_remove%loop%) ? StrReplace(parse, " " parse_remove%loop%) : StrReplace(parse, parse_remove%loop%)
-		loop += 1
+		parse := V1InStr(parse, " " __dynamic["parse_remove" v_loop]) ? V1StrReplace(parse, " " __dynamic["parse_remove" v_loop]) : V1StrReplace(parse, __dynamic["parse_remove" v_loop])
+		v_loop += 1
 	}
 	Return parse
 }
 
 Iteminfo_GearParse(slot) ;parse the info of an equipped item and save it for item-comparisons
 {
-	local
 	global vars, settings
-
-	Loop, Parse, A_ThisHotkey
+	__dynamic := V1Map()
+	Parse := v_hotkey := pass := ErrorLevel := defenses := phys_dmg := pdps := ele_dmg := ""
+	edps0 := chaos_dmg := cdps := speed := edps2 := edps3 := edps1 := tdps := ""
+	all_dps := edps := dps := implicits := key := val := ""
+	Loop Parse A_ThisHotkey
 	{
 		If (A_Index = 1)
-			hotkey := ""
+			v_hotkey := ""
 		If LLK_IsType(A_LoopField, "alpha")
-			hotkey .= A_LoopField
+			v_hotkey .= A_LoopField
 	}
 
 	start := A_TickCount
-	While GetKeyState(hotkey, "P")
+	While GetKeyState(v_hotkey, "P")
 	{
 		If (A_TickCount >= start + 250)
 		{
@@ -2377,158 +2389,158 @@ Iteminfo_GearParse(slot) ;parse the info of an equipped item and save it for ite
 	If !pass
 		Return
 
-	If !WinActive("ahk_id "vars.hwnd.poe_client) ;activate the game-client in case it's not active (item-info cannot be copied from an inactive client)
+	If !WinActive("ahk_id " vars.hwnd.poe_client) ;activate the game-client in case it's not active (item-info cannot be copied from an inactive client)
 	{
-		WinActivate, % "ahk_id "vars.hwnd.poe_client
-		WinWaitActive, % "ahk_id "vars.hwnd.poe_client
+		EUI_Status(WinActivate, "ahk_id " vars.hwnd.poe_client)
+		ErrorLevel := !WinWaitActive("ahk_id " vars.hwnd.poe_client)
 	}
 
-	If (hotkey = "RButton") ;clear the info for the hovered gear-slot
+	If (v_hotkey = "RButton") ;clear the info for the hovered gear-slot
 	{
 		vars.iteminfo.compare.slots[slot].equipped := ""
 		If FileExist("ini" vars.poe_version "\item-checker gear.ini")
-			IniDelete, % "ini" vars.poe_version "\item-checker gear.ini", % slot
+			ErrorLevel := EUI_Status(IniDelete, "ini" vars.poe_version "\item-checker gear.ini", slot)
 		LLK_ToolTip(slot " cleared")
-		If WinExist("ahk_id "vars.hwnd.iteminfo.main)
+		If WinExist("ahk_id " vars.hwnd.iteminfo.main)
 			Iteminfo(1)
-		KeyWait, % hotkey
+		ErrorLevel := !KeyWait(v_hotkey)
 		Return
 	}
 
-	Clipboard := ""
-	SendInput, % "^{c}"
-	ClipWait, 0.1
+	A_Clipboard := ""
+	SendInput("^{c}")
+	ErrorLevel := !ClipWait(0.1)
 
-	If !Clipboard
+	If !A_Clipboard
 	{
 		LLK_ToolTip(Lang_Trans("omnikey_copyfail"), 2,,,, "red")
 		Return
 	}
 
-	snip := SubStr(Clipboard, InStr(Clipboard, "item level: ")) ;lower part of the item's information
-	item_type := InStr(Clipboard, "attacks per second: ") ? "attack" : ""
+	snip := V1SubStr(A_Clipboard, V1InStr(A_Clipboard, "item level: ")) ;lower part of the item's information
+	item_type := V1InStr(A_Clipboard, "attacks per second: ") ? "attack" : ""
 
-	Loop, Parse, Clipboard, `n, `r ;parse the item's defenses (not actually used at the moment)
+	Loop Parse A_Clipboard, "`n", "`r" ;parse the item's defenses (not actually used at the moment)
 	{
-		If InStr(A_LoopField, "armour: ")
+		If V1InStr(A_LoopField, "armour: ")
 		{
-			armor := StrReplace(A_LoopField, " (augmented)")
-			armor := SubStr(armor, 9)
+			__dynamic["armor"] := V1StrReplace(A_LoopField, " (augmented)")
+			__dynamic["armor"] := V1SubStr(__dynamic["armor"], 9)
 			defenses .= "armor,"
 		}
-		If InStr(A_LoopField, "evasion rating: ")
+		If V1InStr(A_LoopField, "evasion rating: ")
 		{
-			evasion := StrReplace(A_LoopField, " (augmented)")
-			evasion := SubStr(evasion, 17)
+			__dynamic["evasion"] := V1StrReplace(A_LoopField, " (augmented)")
+			__dynamic["evasion"] := V1SubStr(__dynamic["evasion"], 17)
 			defenses .= "evasion,"
 		}
-		If InStr(A_LoopField, "energy shield: ")
+		If V1InStr(A_LoopField, "energy shield: ")
 		{
-			energy := StrReplace(A_LoopField, " (augmented)")
-			energy := SubStr(energy, 16)
+			__dynamic["energy"] := V1StrReplace(A_LoopField, " (augmented)")
+			__dynamic["energy"] := V1SubStr(__dynamic["energy"], 16)
 			defenses .= "energy,"
 		}
-		If InStr(A_LoopField, "ward: ")
+		If V1InStr(A_LoopField, "ward: ")
 		{
-			ward := StrReplace(A_LoopField, " (augmented)")
-			ward := SubStr(ward, 7)
+			__dynamic["ward"] := V1StrReplace(A_LoopField, " (augmented)")
+			__dynamic["ward"] := V1SubStr(__dynamic["ward"], 7)
 			defenses .= "ward,"
 		}
-		If InStr(A_LoopField, "requirements: ")
+		If V1InStr(A_LoopField, "requirements: ")
 			break
 	}
 
-	Loop, Parse, defenses, `,
+	Loop Parse defenses, "`,"
 	{
 		If (A_Index = 1)
 			defenses := ""
 		If (A_LoopField = "")
 			continue
-		defenses .= A_LoopField "=" %A_LoopField% "`n"
+		defenses .= A_LoopField "=" __dynamic[A_LoopField] "`n"
 	}
 
-	If InStr(Clipboard, "attacks per second: ") ;get the item's DPS
+	If V1InStr(A_Clipboard, "attacks per second: ") ;get the item's DPS
 	{
 		item_type := "attack"
 		phys_dmg := 0
 		pdps := 0
 		ele_dmg := 0
-		ele_dmg3 := 0
-		ele_dmg4 := 0
-		ele_dmg5 := 0
+		__dynamic["ele_dmg3"] := 0
+		__dynamic["ele_dmg4"] := 0
+		__dynamic["ele_dmg5"] := 0
 		edps0 := 0
 		chaos_dmg := 0
 		cdps := 0
 		speed := 0
-		Loop, Parse, clipboard, `n, `r
+		Loop Parse A_Clipboard, "`n", "`r"
 		{
-			If InStr(A_LoopField,"Physical Damage: ")
+			If V1InStr(A_LoopField,"Physical Damage: ")
 			{
 				phys_dmg := A_LoopField
-				Loop, Parse, phys_dmg, " "
+				Loop Parse phys_dmg, " "
 					If (A_Index=3)
 						phys_dmg := A_LoopField
 			}
-			If InStr(A_LoopField,"Elemental Damage: ")
+			If V1InStr(A_LoopField,"Elemental Damage: ")
 			{
-				ele_dmg := StrReplace(A_LoopField, "`r`n")
-				ele_dmg := StrReplace(ele_dmg, " (augmented)")
-				ele_dmg := StrReplace(ele_dmg, ",")
-				Loop, Parse, ele_dmg, " "
-					If A_Index between 3 and 5
-						ele_dmg%A_Index% := A_LoopField
+				ele_dmg := V1StrReplace(A_LoopField, "`r`n")
+				ele_dmg := V1StrReplace(ele_dmg, " (augmented)")
+				ele_dmg := V1StrReplace(ele_dmg, ",")
+				Loop Parse ele_dmg, " "
+					If (A_Index >= 3 && A_Index <= 5)
+						__dynamic["ele_dmg" A_Index] := A_LoopField
 			}
-			If InStr(A_LoopField, "Chaos Damage: ")
+			If V1InStr(A_LoopField, "Chaos Damage: ")
 			{
-				chaos_dmg := StrReplace(A_LoopField, "`r`n")
-				chaos_dmg := StrReplace(chaos_dmg, " (augmented)")
-				Loop, Parse, chaos_dmg, " "
+				chaos_dmg := V1StrReplace(A_LoopField, "`r`n")
+				chaos_dmg := V1StrReplace(chaos_dmg, " (augmented)")
+				Loop Parse chaos_dmg, " "
 					If (A_Index=3)
 						chaos_dmg := A_LoopField
 			}
-			If InStr(A_LoopField, "Attacks per Second: ")
+			If V1InStr(A_LoopField, "Attacks per Second: ")
 			{
 				speed := A_LoopField
-				Loop, Parse, speed, " "
+				Loop Parse speed, " "
 					If (A_Index=4)
-						speed := SubStr(A_LoopField,1,4)
+						speed := V1SubStr(A_LoopField,1,4)
 				break
 			}
 		}
 		If (phys_dmg!=0)
 		{
-			Loop, Parse, phys_dmg, "-"
-				phys%A_Index% := A_LoopField
-			pdps := ((phys1+phys2)/2)*speed
+			Loop Parse phys_dmg, "-"
+				__dynamic["phys" A_Index] := A_LoopField
+			pdps := ((__dynamic["phys1"]+__dynamic["phys2"])/2)*speed
 			pdps := Format("{:0.2f}", pdps)
 		}
 		If (ele_dmg!=0)
 		{
 			edps2 := 0
 			edps3 := 0
-			Loop, Parse, ele_dmg3, "-"
-				ele_dmg3_%A_Index% := A_LoopField
-			edps1 := ((ele_dmg3_1+ele_dmg3_2)/2)*speed
-			If (ele_dmg4!=0)
+			Loop Parse __dynamic["ele_dmg3"], "-"
+				__dynamic["ele_dmg3_" A_Index] := A_LoopField
+			edps1 := ((__dynamic["ele_dmg3_1"]+__dynamic["ele_dmg3_2"])/2)*speed
+			If (__dynamic["ele_dmg4"]!=0)
 			{
-				Loop, Parse, ele_dmg4, "-"
-					ele_dmg4_%A_Index% := A_LoopField
-				edps2 := ((ele_dmg4_1+ele_dmg4_2)/2)*speed
+				Loop Parse __dynamic["ele_dmg4"], "-"
+					__dynamic["ele_dmg4_" A_Index] := A_LoopField
+				edps2 := ((__dynamic["ele_dmg4_1"]+__dynamic["ele_dmg4_2"])/2)*speed
 			}
-			If (ele_dmg5!=0)
+			If (__dynamic["ele_dmg5"]!=0)
 			{
-				Loop, Parse, ele_dmg5, "-"
-					ele_dmg5_%A_Index% := A_LoopField
-				edps3 := ((ele_dmg5_1+ele_dmg5_2)/2)*speed
+				Loop Parse __dynamic["ele_dmg5"], "-"
+					__dynamic["ele_dmg5_" A_Index] := A_LoopField
+				edps3 := ((__dynamic["ele_dmg5_1"]+__dynamic["ele_dmg5_2"])/2)*speed
 			}
 			edps0 := edps1+edps2+edps3
 			edps0 := Format("{:0.2f}", edps0)
 		}
 		If (chaos_dmg!=0)
 		{
-			Loop, Parse, chaos_dmg, "-"
-				chaos_dmg%A_Index% := A_LoopField
-			cdps := ((chaos_dmg1+chaos_dmg2)/2)*speed
+			Loop Parse chaos_dmg, "-"
+				__dynamic["chaos_dmg" A_Index] := A_LoopField
+			cdps := ((__dynamic["chaos_dmg1"]+__dynamic["chaos_dmg2"])/2)*speed
 			cdps := Format("{:0.2f}", cdps)
 		}
 		tdps := pdps+edps0+cdps
@@ -2538,267 +2550,265 @@ Iteminfo_GearParse(slot) ;parse the info of an equipped item and save it for ite
 		dps := tdps
 	}
 
-	itemcheck_clip := SubStr(StrReplace(Clipboard, " — " Lang_Trans("items_unscalable")), InStr(Clipboard, "item level:"))
-	item_lvl := SubStr(itemcheck_clip, 1, InStr(itemcheck_clip, "`r`n",,, 1) - 1)
-	item_lvl := StrReplace(item_lvl, "item level: ")
-	itemcheck_clip := StrReplace(itemcheck_clip, "`r`n", "|") ;combine single item-info lines into affix groups
-	StringLower, itemcheck_clip, itemcheck_clip
+	itemcheck_clip := V1SubStr(V1StrReplace(A_Clipboard, " — " Lang_Trans("items_unscalable")), V1InStr(A_Clipboard, "item level:"))
+	item_lvl := V1SubStr(itemcheck_clip, 1, V1InStr(itemcheck_clip, "`r`n",,, 1) - 1)
+	item_lvl := V1StrReplace(item_lvl, "item level: ")
+	itemcheck_clip := V1StrReplace(itemcheck_clip, "`r`n", "|") ;combine single item-info lines into affix groups
+	itemcheck_clip := StrLower(itemcheck_clip)
 
 	itemcheck_parse := "(-.)|[]%" ;characters that indicate numerical values/strings
-	loop := 0 ;count affixes
-	unique := InStr(Clipboard, Lang_Trans("items_rarity") " " Lang_Trans("items_unique")) ? 1 : 0 ;is item unique?
+	v_loop := 0 ;count affixes
+	unique := V1InStr(A_Clipboard, Lang_Trans("items_rarity") " " Lang_Trans("items_unique")) ? 1 : 0 ;is item unique?
 
-	Loop, Parse, itemcheck_clip, | ;remove unnecessary item-info: implicits, crafted mods, etc.
+	Loop Parse itemcheck_clip, "|" ;remove unnecessary item-info: implicits, crafted mods, etc.
 	{
 		If (A_Index = 1)
 			itemcheck_clip := ""
-		If InStr(A_LoopField, "{ implicit modifier ")
+		If V1InStr(A_LoopField, "{ implicit modifier ")
 		{
-			parse := StrReplace(A_LoopField, "to accuracy rating", "to local accuracy rating")
-			implicits .= StrReplace(parse, " (implicit)") "`n"
+			parse := V1StrReplace(A_LoopField, "to accuracy rating", "to local accuracy rating")
+			implicits .= V1StrReplace(parse, " (implicit)") "`n"
 		}
 		;If InStr(A_LoopField, "crafted")
 		;	crafted_mods .= StrReplace(A_LoopField, " (crafted)") "`n"
 
-		If (SubStr(A_LoopField, 1, 1) != "{") || InStr(A_LoopField, "implicit") || InStr(A_LoopField, "{ Allocated Crucible") ;|| InStr(A_LoopField, "crafted")
+		If (V1SubStr(A_LoopField, 1, 1) != "{") || V1InStr(A_LoopField, "implicit") || V1InStr(A_LoopField, "{ Allocated Crucible") ;|| InStr(A_LoopField, "crafted")
 			continue
 		itemcheck_clip .= A_LoopField "`n"
 	}
 
-	Loop, Parse, implicits, `n
+	Loop Parse implicits, "`n"
 	{
 		If (A_Index = 1)
 			implicits := ""
-		If (SubStr(A_LoopField, 1, 1) = "{")
+		If (V1SubStr(A_LoopField, 1, 1) = "{")
 			continue
 		implicits .= A_LoopField "`n"
 	}
 
-	While (SubStr(implicits, 0) = "`n")
-		implicits := SubStr(implicits, 1, -1)
+	While (V1SubStr(implicits, 0) = "`n")
+		implicits := V1SubStr(implicits, 1, -1)
 
-	Loop, Parse, itemcheck_clip, `n ;remove tooltips from item-info
+	Loop Parse itemcheck_clip, "`n" ;remove tooltips from item-info
 	{
 		If (A_Index = 1)
 			itemcheck_clip := ""
-		If (SubStr(A_LoopField, 1, 1) = "(")
+		If (V1SubStr(A_LoopField, 1, 1) = "(")
 			continue
 		itemcheck_clip .= A_LoopField "`n"
 	}
 
-	itemcheck_clip := StrReplace(itemcheck_clip, " (fractured)")
-	itemcheck_clip := StrReplace(itemcheck_clip, " (crafted)")
+	itemcheck_clip := V1StrReplace(itemcheck_clip, " (fractured)")
+	itemcheck_clip := V1StrReplace(itemcheck_clip, " (crafted)")
 
-	Loop, Parse, itemcheck_clip, `n
+	Loop Parse itemcheck_clip, "`n"
 	{
 		If (A_Index = 1)
 			itemcheck_clip := ""
-		If (SubStr(A_LoopField, 1, 1) = "{")
+		If (V1SubStr(A_LoopField, 1, 1) = "{")
 			continue
 		itemcheck_clip .= A_LoopField "`n"
 	}
 
-	While (SubStr(itemcheck_clip, 0) = "`n")
-		itemcheck_clip := SubStr(itemcheck_clip, 1, -1)
+	While (V1SubStr(itemcheck_clip, 0) = "`n")
+		itemcheck_clip := V1SubStr(itemcheck_clip, 1, -1)
 
-	vars.iteminfo.compare.slots[slot].equipped := (item_type = "attack") ? "dps="tdps "`npdps="pdps "`nedps="edps0 "`ncdps="cdps "`nspeed=" speed "`n" Iteminfo_Compare(implicits "`n" itemcheck_clip, item_type) : defenses Iteminfo_Compare(implicits "`n" itemcheck_clip, item_type)
-	IniWrite, % vars.iteminfo.compare.slots[slot].equipped, % "ini" vars.poe_version "\item-checker gear.ini", % slot
-	Loop, Parse, % vars.iteminfo.compare.slots[slot].equipped, `n
+	vars.iteminfo.compare.slots[slot].equipped := (item_type = "attack") ? "dps=" tdps "`npdps=" pdps "`nedps=" edps0 "`ncdps=" cdps "`nspeed=" speed "`n" Iteminfo_Compare(implicits "`n" itemcheck_clip, item_type) : defenses Iteminfo_Compare(implicits "`n" itemcheck_clip, item_type)
+	ErrorLevel := EUI_Status(IniWrite, vars.iteminfo.compare.slots[slot].equipped, "ini" vars.poe_version "\item-checker gear.ini", slot)
+	Loop Parse vars.iteminfo.compare.slots[slot].equipped, "`n"
 	{
 		If (A_Index = 1)
-			vars.iteminfo.compare.slots[slot].equipped := {}
+			vars.iteminfo.compare.slots[slot].equipped := V1Map()
 		If Blank(A_LoopField)
 			Continue
-		key := SubStr(A_LoopField, 1, InStr(A_LoopField, "=") - 1), val := SubStr(A_LoopField, InStr(A_LoopField, "=") + 1)
+		key := V1SubStr(A_LoopField, 1, V1InStr(A_LoopField, "=") - 1), val := V1SubStr(A_LoopField, V1InStr(A_LoopField, "=") + 1)
 		vars.iteminfo.compare.slots[slot].equipped[key] := val
 	}
 	LLK_ToolTip(slot " updated")
 	If WinExist("ahk_id " vars.hwnd.iteminfo.main)
 		Iteminfo(1)
-	KeyWait, % hotkey
+	ErrorLevel := !KeyWait(v_hotkey)
 }
 
 Iteminfo_HighlightApply(cHWND) ;apply (un)desired highlighting to a mod by clicking the rectangles while hovering over them
 {
-	local
 	global vars, settings
 
-	hotkey := A_ThisHotkey, check := LLK_HasVal(vars.hwnd.iteminfo, cHWND), start := A_TickCount, mode := InStr(A_ThisHotkey, "LButton") ? 1 : 2
-	Loop, Parse, % "*^!+~"
-		hotkey := StrReplace(hotkey, A_LoopField)
-	While GetKeyState(hotkey, "P") && !InStr(check, "implicit_")
+	v_hotkey := A_ThisHotkey, check := LLK_HasVal(vars.hwnd.iteminfo, cHWND), start := A_TickCount, mode := V1InStr(A_ThisHotkey, "LButton") ? 1 : 2
+	Loop Parse "*^!+~"
+		v_hotkey := V1StrReplace(v_hotkey, A_LoopField)
+	While GetKeyState(v_hotkey, "P") && !V1InStr(check, "implicit_")
 		If (A_TickCount >= start + 250)
 		{
 			mode := -mode
 			Break
 		}
 
-	If check && (Iteminfo_ModHighlight(StrReplace(check, "implicit_"), mode, InStr(check, "implicit_")) >= 0)
+	If check && (Iteminfo_ModHighlight(V1StrReplace(check, "implicit_"), mode, V1InStr(check, "implicit_")) >= 0)
 		Iteminfo(1)
-	KeyWait, % hotkey
+	ErrorLevel := !KeyWait(v_hotkey)
 }
 
 Iteminfo_Marker() ;placing markers while using the shift-trigger feature
 {
-	local
 	global vars, settings
 
-	If !WinExist("ahk_id "vars.hwnd.iteminfo.main) && !WinExist("ahk_id "vars.hwnd.iteminfo_markers.1)
+	x := y := ""
+	If !WinExist("ahk_id " vars.hwnd.iteminfo.main) && !WinExist("ahk_id " vars.hwnd.iteminfo_markers.1)
 		Return
 	If !IsObject(vars.hwnd.iteminfo_markers)
-		vars.hwnd.iteminfo_markers := []
+		vars.hwnd.iteminfo_markers := V1Array()
 
-	MouseGetPos, x, y
+	MouseGetPos(&x, &y)
 	dimensions := vars.client.h*0.047/2, count := vars.hwnd.iteminfo_markers.Count() + 1
 
-	Gui, iteminfo_marker%count%: New, -DPIScale +E0x20 -Caption +LastFound +AlwaysOnTop +ToolWindow +Border HWNDhwnd
-	Gui, iteminfo_marker%count%: Margin, 0, 0
-	Gui, iteminfo_marker%count%: Color, Red
-	WinSet, Trans, 250
-	Gui, iteminfo_marker%count%: Add, Text, % "Center BackgroundTrans Border w"dimensions " h"dimensions,
-	Gui, iteminfo_marker%count%: Show, % "NA x"x - dimensions/2 " y"y - dimensions/2
+	hwnd := LLKGui.New("iteminfo_marker" count, "-DPIScale +E0x20 -Caption +LastFound +AlwaysOnTop +ToolWindow +Border ")
+	LLKGui.Margin("iteminfo_marker" count, 0, 0)
+	LLKGui.Color("iteminfo_marker" count, "Red")
+	EUI_Status(WinSetTransparent, 250)
+	LLKGui.Add("iteminfo_marker" count, "Text", "Center BackgroundTrans Border w" dimensions " h" dimensions, "")
+	LLKGui.Show("iteminfo_marker" count, "NA x" x - dimensions/2 " y" y - dimensions/2)
 	vars.hwnd.iteminfo_markers.Push(hwnd)
 }
 
-Iteminfo_ModCheck(string, item_type := "") ;checks a mod's text to determine if there's a suitable icon to represent the mod
+Iteminfo_ModCheck(v_string, item_type := "") ;checks a mod's text to determine if there's a suitable icon to represent the mod
 {
-	local
 	global vars, settings
 
 	If (settings.general.lang_client != "english")
 		Return
 	resists := "fire,lightning,cold,chaos"
 	stats := "strength,dexterity,intelligence"
-	Loop, Parse, string, `n
+	Loop Parse v_string, "`n"
 	{
 		If (A_LoopField = "")
 			continue
 
 		If (item_type = "attack")
 		{
-			Loop, Parse, resists, `,
+			Loop Parse resists, "`,"
 			{
-				If InStr(string, "adds ") && InStr(string, A_LoopField) && InStr(string, "damage") && !InStr(string, "spells")
+				If V1InStr(v_string, "adds ") && V1InStr(v_string, A_LoopField) && V1InStr(v_string, "damage") && !V1InStr(v_string, "spells")
 					Return A_LoopField "_attack"
 			}
-			If (InStr(string, "adds ") && InStr(string, "physical") && InStr(string, "damage") && !InStr(string, "spells")) || InStr(string, "increased physical damage")
+			If (V1InStr(v_string, "adds ") && V1InStr(v_string, "physical") && V1InStr(v_string, "damage") && !V1InStr(v_string, "spells")) || V1InStr(v_string, "increased physical damage")
 				Return "phys"
 		}
 
-		If InStr(string, "minion")
+		If V1InStr(v_string, "minion")
 			Return "minion"
-		Else If InStr(string, "totem")
+		Else If V1InStr(v_string, "totem")
 			Return "totems"
-		Else If InStr(string, "accuracy rating")
+		Else If V1InStr(v_string, "accuracy rating")
 			Return "accuracy"
-		Else If InStr(string, "increased") && InStr(string, "damage")
+		Else If V1InStr(v_string, "increased") && V1InStr(v_string, "damage")
 		{
-			Loop, Parse, resists, `,
+			Loop Parse resists, "`,"
 			{
-				If InStr(string, A_LoopField)
+				If V1InStr(v_string, A_LoopField)
 					Return A_LoopField "_damage"
 			}
-			If InStr(string, "spell")
+			If V1InStr(v_string, "spell")
 				Return "spell_damage"
-			If InStr(string, "global physical")
+			If V1InStr(v_string, "global physical")
 				Return "phys"
 		}
-		Else If InStr(string, "adds") && InStr(string, "damage") && InStr(string, "to spells")
+		Else If V1InStr(v_string, "adds") && V1InStr(v_string, "damage") && V1InStr(v_string, "to spells")
 		{
-			Loop, Parse, resists, `,
+			Loop Parse resists, "`,"
 			{
-				If InStr(string, A_LoopField)
+				If V1InStr(v_string, A_LoopField)
 					Return A_LoopField "_spell"
 			}
-			If InStr(string, "physical")
+			If V1InStr(v_string, "physical")
 				Return "phys_spell"
 		}
-		Else If InStr(string, "adds") && InStr(string, "damage to attacks")
+		Else If V1InStr(v_string, "adds") && V1InStr(v_string, "damage to attacks")
 		{
-			Loop, Parse, resists, `,
+			Loop Parse resists, "`,"
 			{
-				If InStr(string, A_LoopField)
+				If V1InStr(v_string, A_LoopField)
 					Return A_LoopField "_attack"
 			}
-			If InStr(string, "physical")
+			If V1InStr(v_string, "physical")
 				Return "phys"
 		}
-		Else If !vars.poe_version && InStr(string, "critical strike") || vars.poe_version && InStr(string, "critical")
+		Else If !vars.poe_version && V1InStr(v_string, "critical strike") || vars.poe_version && V1InStr(v_string, "critical")
 			Return "crit"
-		Else If InStr(string, "attack speed")
+		Else If V1InStr(v_string, "attack speed")
 			Return "speed"
-		Else If InStr(string, "all elemental resistances") && !InStr(string, "penetrate")
+		Else If V1InStr(v_string, "all elemental resistances") && !V1InStr(v_string, "penetrate")
 			Return "allres"
-		Else If InStr(string, "all attributes") || InStr(string, "increased attributes")
+		Else If V1InStr(v_string, "all attributes") || V1InStr(v_string, "increased attributes")
 			Return "allstats"
-		Else if InStr(string, "to maximum life") || InStr(string, "increased maximum life")
+		Else if V1InStr(v_string, "to maximum life") || V1InStr(v_string, "increased maximum life")
 			Return "life"
 
-		Loop, Parse, % resists "," stats, `,
+		Loop Parse resists "," stats, "`,"
 		{
-			If InStr(string, A_LoopField) && !InStr(string, " and ") && ((InStr(resists, A_LoopField) && InStr(string, "resistance") && !InStr(string, " enem") && !InStr(string, "penetrate")) || InStr(stats, A_LoopField))
+			If V1InStr(v_string, A_LoopField) && !V1InStr(v_string, " and ") && ((V1InStr(resists, A_LoopField) && V1InStr(v_string, "resistance") && !V1InStr(v_string, " enem") && !V1InStr(v_string, "penetrate")) || V1InStr(stats, A_LoopField))
 				Return A_LoopField
-			Else If InStr(string, A_LoopField) && InStr(stats, A_LoopField) && InStr(string, " and ")
+			Else If V1InStr(v_string, A_LoopField) && V1InStr(stats, A_LoopField) && V1InStr(v_string, " and ")
 				Return "allstats"
 		}
 
-		If InStr(string, "armour and evasion")
+		If V1InStr(v_string, "armour and evasion")
 			Return "armor_evasion"
-		If InStr(string, "armour and energy")
+		If V1InStr(v_string, "armour and energy")
 			Return "armor_energy"
-		If InStr(string, "evasion and energy")
+		If V1InStr(v_string, "evasion and energy")
 			Return "evasion_energy"
 
-		If InStr(string, "+") && InStr(string, "to armour") && InStr(string, "to evasion rating")
+		If V1InStr(v_string, "+") && V1InStr(v_string, "to armour") && V1InStr(v_string, "to evasion rating")
 			Return "armor_evasion"
-		If InStr(string, "+") && InStr(string, "to armour") && InStr(string, "to maximum energy shield")
+		If V1InStr(v_string, "+") && V1InStr(v_string, "to armour") && V1InStr(v_string, "to maximum energy shield")
 			Return "armor_energy"
-		If InStr(string, "+") && InStr(string, "to evasion rating") && InStr(string, "to maximum energy shield")
+		If V1InStr(v_string, "+") && V1InStr(v_string, "to evasion rating") && V1InStr(v_string, "to maximum energy shield")
 			Return "evasion_energy"
 
-		If (InStr(string, "increased ") && (InStr(string, "armour"))) || (InStr(string, "+") && InStr(string, " to ") && (InStr(string, "armour")))
+		If (V1InStr(v_string, "increased ") && (V1InStr(v_string, "armour"))) || (V1InStr(v_string, "+") && V1InStr(v_string, " to ") && (V1InStr(v_string, "armour")))
 			Return "armor"
-		If (InStr(string, "increased ") && InStr(string, "evasion")) || (InStr(string, "+") && InStr(string, " to ") && InStr(string, "evasion"))
+		If (V1InStr(v_string, "increased ") && V1InStr(v_string, "evasion")) || (V1InStr(v_string, "+") && V1InStr(v_string, " to ") && V1InStr(v_string, "evasion"))
 			Return "evasion"
-		If InStr(string, "+") && InStr(string, "to maximum energy shield") || (InStr(string, "increased energy shield") && !InStr(string, "recharge")) || InStr(string, "increased maximum energy shield")
+		If V1InStr(v_string, "+") && V1InStr(v_string, "to maximum energy shield") || (V1InStr(v_string, "increased energy shield") && !V1InStr(v_string, "recharge")) || V1InStr(v_string, "increased maximum energy shield")
 			Return "energy"
-		If InStr(string, "+") && InStr(string, "to ward") || (InStr(string, "increased ward"))
+		If V1InStr(v_string, "+") && V1InStr(v_string, "to ward") || (V1InStr(v_string, "increased ward"))
 			Return "ward"
 
-		If InStr(string, " block") && !InStr(string, "block recovery")
+		If V1InStr(v_string, " block") && !V1InStr(v_string, "block recovery")
 			Return "block"
 
-		If InStr(string, "to maximum mana") || InStr(string, "increased maximum mana")
+		If V1InStr(v_string, "to maximum mana") || V1InStr(v_string, "increased maximum mana")
 			Return "mana"
 
-		If InStr(string, "regenerate") && InStr(string, "mana per second") || InStr(string, "increased mana regeneration rate")
+		If V1InStr(v_string, "regenerate") && V1InStr(v_string, "mana per second") || V1InStr(v_string, "increased mana regeneration rate")
 			Return "mana_regen"
 
-		If InStr(string, "flask")
+		If V1InStr(v_string, "flask")
 			Return "flasks"
 
-		If InStr(string, "regenerate") && InStr(string, "life per second") || InStr(string, "increased life regeneration rate")
+		If V1InStr(v_string, "regenerate") && V1InStr(v_string, "life per second") || V1InStr(v_string, "increased life regeneration rate")
 			Return "life_regen"
 
-		If InStr(string, "to level of ") && InStr(string, " gem")
+		If V1InStr(v_string, "to level of ") && V1InStr(v_string, " gem")
 			Return "gem_level"
 	}
 }
 
-Iteminfo_ModRollCheck(mod, alt_mode := 0) ;parses a mod's text and returns an array with information on how well it's rolled
+Iteminfo_ModRollCheck(v_mod, alt_mode := 0) ;parses a mod's text and returns an array with information on how well it's rolled
 {
-	local
+	__dynamic := V1Map()
+	Parse := v_min := current := v_max := ""
+	For index, val in V1Array("desecrated", "crafted", "fractured", "mutated")
+		v_mod := V1StrReplace(v_mod, " (" val ")")
+	rolls := V1Array(), __dynamic["sum_min"] := 0, __dynamic["sum_current"] := 0, __dynamic["sum_max"] := 0
 
-	For index, val in ["desecrated", "crafted", "fractured", "mutated"]
-		mod := StrReplace(mod, " (" val ")")
-	rolls := [], sum_min := 0, sum_current := 0, sum_max := 0
+	If !V1InStr(v_mod, "(") && !alt_mode
+		Return V1Array(0, 1, 1)
 
-	If !InStr(mod, "(") && !alt_mode
-		Return [0, 1, 1]
-
-	Loop, Parse, % StrReplace(mod, "non-") " " ;parse the mod-text character by character (the added space is a workaround for languages with different format, e.g. Japanese: Accuracy +X, where parsing would end prematurely due to EoL)
+	Loop Parse V1StrReplace(v_mod, "non-") " " ;parse the mod-text character by character (the added space is a workaround for languages with different format, e.g. Japanese: Accuracy +X, where parsing would end prematurely due to EoL)
 	{
-		If !LLK_IsType(A_LoopField, "number") && !InStr("(-+).", A_LoopField) ;if current character is not a number or numeric sign
+		If !LLK_IsType(A_LoopField, "number") && !V1InStr("(-+).", A_LoopField) ;if current character is not a number or numeric sign
 		{
 			If parse ;if numbers have already been parsed from the string, push the number-string into the array and 'open a new slot'
 			{
@@ -2814,56 +2824,53 @@ Iteminfo_ModRollCheck(mod, alt_mode := 0) ;parses a mod's text and returns an ar
 
 	For key, val in rolls ;parse through the collected numbers
 	{
-		min := InStr(val, "(") ? SubStr(val, InStr(val, "(") + 1) : val ;declare the min-roll (either within potential brackets, or the number itself)
-		If (SubStr(min, 1, 1) = "-")
-			min := InStr(min, ")") ? SubStr(min, 1, InStr(min, "-",,, 2) - 1) : min
-		Else min := InStr(min, ")") ? SubStr(min, 1, InStr(min, "-") - 1) : min
-		current := InStr(val, "(") ? SubStr(val, 1, InStr(val, "(") - 1) : val ;declare the current roll
-		max := InStr(val, "(") ? StrReplace(val, current "(" min "-") : val , max := StrReplace(max, ")") ;declare the max-roll
-		min := StrReplace(min, "+"), current := StrReplace(current, "+"), max := StrReplace(max, "+")
-		If !IsNumber(min + current + max)
-			Return ["", "", ""]
-		sum_min += min, sum_current += current, sum_max += max ;if the mod as multiple ranges, sum up the values
+		v_min := V1InStr(val, "(") ? V1SubStr(val, V1InStr(val, "(") + 1) : val ;declare the min-roll (either within potential brackets, or the number itself)
+		If (V1SubStr(v_min, 1, 1) = "-")
+			v_min := V1InStr(v_min, ")") ? V1SubStr(v_min, 1, V1InStr(v_min, "-",,, 2) - 1) : v_min
+		Else v_min := V1InStr(v_min, ")") ? V1SubStr(v_min, 1, V1InStr(v_min, "-") - 1) : v_min
+		current := V1InStr(val, "(") ? V1SubStr(val, 1, V1InStr(val, "(") - 1) : val ;declare the current roll
+		v_max := V1InStr(val, "(") ? V1StrReplace(val, current "(" v_min "-") : val , v_max := V1StrReplace(v_max, ")") ;declare the max-roll
+		v_min := V1StrReplace(v_min, "+"), current := V1StrReplace(current, "+"), v_max := V1StrReplace(v_max, "+")
+		If !IsNumber(v_min) || !IsNumber(current) || !IsNumber(v_max)
+			Return V1Array("", "", "")
+		__dynamic["sum_min"] += v_min, __dynamic["sum_current"] += current, __dynamic["sum_max"] += v_max ;if the mod as multiple ranges, sum up the values
 	}
-	For index, val in ["sum_min", "sum_current", "sum_max"]
-		While InStr(%val%, ".") && (SubStr(%val%, 0) = "0" && SubStr(%val%, -1, 1) != ".")
-			%val% := SubStr(%val%, 1, -1)
-	Return [sum_min, sum_current, sum_max]
+	For index, val in V1Array("sum_min", "sum_current", "sum_max")
+		While V1InStr(__dynamic[val], ".") && (V1SubStr(__dynamic[val], 0) = "0" && V1SubStr(__dynamic[val], -1, 1) != ".")
+			__dynamic[val] := V1SubStr(__dynamic[val], 1, -1)
+	Return V1Array(__dynamic["sum_min"], __dynamic["sum_current"], __dynamic["sum_max"])
 }
 
 Iteminfo_Overlays() ;show update buttons for specific gear-slots underneath the cursor
 {
-	local
 	global vars, settings
 
 	For slot, val in vars.iteminfo.compare.slots
 	{
-		If vars.pixels.inventory && LLK_IsBetween(vars.general.xMouse, val.x1, val.x2) && LLK_IsBetween(vars.general.yMouse, val.y1, val.y2) && (vars.log.areaID != "login")
-		&& !WinExist("ahk_id "vars.hwnd.iteminfo_comparison[slot]) && (vars.general.wMouse != vars.hwnd.iteminfo.main) && (vars.general.wMouse != vars.hwnd.omni_context.main) && WinActive("ahk_group poe_window")
+		If vars.pixels.inventory && LLK_IsBetween(vars.general.xMouse, val.x1, val.x2) && LLK_IsBetween(vars.general.yMouse, val.y1, val.y2) && (vars.log.areaID != "login") && !WinExist("ahk_id " vars.hwnd.iteminfo_comparison[slot]) && (vars.general.wMouse != vars.hwnd.iteminfo.main) && (vars.general.wMouse != vars.hwnd.omni_context.main) && WinActive("ahk_group poe_window")
 			LLK_Overlay(vars.hwnd.iteminfo_comparison[slot], "show",, "iteminfo_button_" slot)
-		Else If WinExist("ahk_id " vars.hwnd.iteminfo_comparison[slot])
-		&& (!(LLK_IsBetween(vars.general.xMouse, val.x1, val.x2) && LLK_IsBetween(vars.general.yMouse, val.y1, val.y2)) || (vars.general.wMouse = vars.hwnd.iteminfo.main) || (vars.general.wMouse = vars.hwnd.omni_context.main) || (vars.log.areaID = "login") || !WinActive("ahk_group poe_window") || !vars.pixels.inventory)
+		Else If WinExist("ahk_id " vars.hwnd.iteminfo_comparison[slot]) && (!(LLK_IsBetween(vars.general.xMouse, val.x1, val.x2) && LLK_IsBetween(vars.general.yMouse, val.y1, val.y2)) || (vars.general.wMouse = vars.hwnd.iteminfo.main) || (vars.general.wMouse = vars.hwnd.omni_context.main) || (vars.log.areaID = "login") || !WinActive("ahk_group poe_window") || !vars.pixels.inventory)
 			LLK_Overlay(vars.hwnd.iteminfo_comparison[slot], "hide")
 	}
 }
 
 Iteminfo_Trigger(mode := 0) ;handles shift-clicks on items and currency for the shift-trigger feature
 {
-	local
 	global vars, settings
 	static last := 0
 
-	Clipboard := ""
+	ErrorLevel := ""
+	A_Clipboard := ""
 	If mode
 	{
 		If (last + 500 > A_TickCount)
 			Return
 		last := A_TickCount
-		Sleep 350
-		SendInput, % "^{c}"
-		ClipWait, 0.1
+		Sleep(350)
+		SendInput("^{c}")
+		ErrorLevel := !ClipWait(0.1)
 
-		If Clipboard
+		If A_Clipboard
 		{
 			If settings.mapinfo.trigger && (Omni_Context(1) = "mapinfo")
 				Iteminfo_Close(), Mapinfo_Parse(1, vars.poe_version), Mapinfo_GUI()
@@ -2874,28 +2881,26 @@ Iteminfo_Trigger(mode := 0) ;handles shift-clicks on items and currency for the 
 	}
 	Else
 	{
-		SendInput, ^{c}
-		ClipWait, 0.1
+		SendInput("^{c}")
+		ErrorLevel := !ClipWait(0.1)
 	}
 
-	If (settings.iteminfo.trigger || settings.mapinfo.trigger) && LLK_PatternMatch(Clipboard, Lang_Trans("items_rarity") " ", [Lang_Trans("items_currency")])
+	If (settings.iteminfo.trigger || settings.mapinfo.trigger) && LLK_PatternMatch(A_Clipboard, Lang_Trans("items_rarity") " ", V1Array(Lang_Trans("items_currency")))
 		vars.general.shift_trigger := 1
 	Else Return
-	KeyWait, Shift
+	ErrorLevel := !KeyWait("Shift")
 	vars.general.shift_trigger := 0
 	Iteminfo_Close(), LLK_Overlay(vars.hwnd.mapinfo.main, "destroy")
 }
 
 Iteminfo_WeightCheck(mod_weights, item_tags)
 {
-	local
-
 	check := 0
-	For index, array in mod_weights
-		If (array.1 = "default" && mod_weights.Count() != 1)
+	For index, v_array in mod_weights
+		If (v_array.1 = "default" && mod_weights.Count() != 1)
 			Continue
-		Else If LLK_HasVal(item_tags, array.1)
-			If !array.2
+		Else If LLK_HasVal(item_tags, v_array.1)
+			If !v_array.2
 				Return 0
 			Else Return 1
 }

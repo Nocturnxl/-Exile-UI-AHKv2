@@ -1,10 +1,10 @@
-﻿Omnikey()
+Omnikey()
 {
-	local
 	global vars, settings, db
 
-	If vars.omnikey.last	;when the omni-key was last pressed ;for certain hotkeys, AHK keeps firing whatever is bound to it while holding down the key
-		Return			;there is a separate function activated when releasing the omni-key that clears this variable again
+	ErrorLevel := context := essence_last := text := xMouse := yMouse := ""
+	If vars.omnikey.last ;when the omni-key was last pressed ;for certain hotkeys, AHK keeps firing whatever is bound to it while holding down the key
+		Return ;there is a separate function activated when releasing the omni-key that clears this variable again
 	vars.omnikey.last := A_TickCount
 	String_Scroll("ESC") ;close searchstring-scrolling
 
@@ -14,19 +14,19 @@
 		Return
 	}
 
-	guide := vars.leveltracker.guide, Clipboard := ""
+	guide := vars.leveltracker.guide, A_Clipboard := ""
 	If (vars.general.wMouse = vars.hwnd.poe_client) && !WinActive("ahk_id " vars.hwnd.poe_client)
 	{
-		WinActivate, % "ahk_id " vars.hwnd.poe_client
-		WinWaitActive, % "ahk_id " vars.hwnd.poe_client
+		EUI_Status(WinActivate, "ahk_id " vars.hwnd.poe_client)
+		ErrorLevel := !WinWaitActive("ahk_id " vars.hwnd.poe_client)
 	}
 
-	If settings.maptracker.kills_omnikey && (vars.maptracker.refresh_kills = 2) && Maptracker_Towncheck() && WinExist("ahk_id "vars.hwnd.maptracker.main) && !vars.maptracker.pause
+	If settings.maptracker.kills_omnikey && (vars.maptracker.refresh_kills = 2) && Maptracker_Towncheck() && WinExist("ahk_id " vars.hwnd.maptracker.main) && !vars.maptracker.pause
 	{
-		Clipboard := "/kills"
-		SendInput, {ENTER}
-		Sleep, 50
-		SendInput, ^{a}^{v}{ENTER}
+		A_Clipboard := "/kills"
+		SendInput("{ENTER}")
+		Sleep(50)
+		SendInput("^{a}^{v}{ENTER}")
 		Omni_Release()
 		Return
 	}
@@ -37,10 +37,10 @@
 		Return
 	}
 
-	SendInput, % "^{c}"
-	ClipWait, 0.1
+	SendInput("^{c}")
+	ErrorLevel := !ClipWait(0.1)
 
-	If Clipboard
+	If A_Clipboard
 	{
 		If (settings.general.lang_client = "unknown")
 		{
@@ -48,10 +48,10 @@
 			Return
 		}
 
-		vars.omnikey.start := A_TickCount, vars.omnikey.item := {} ;store data about the clicked item here
+		vars.omnikey.start := A_TickCount, vars.omnikey.item := V1Map() ;store data about the clicked item here
 		Omni_ItemInfo()
 
-		If InStr(Clipboard, "note: ~b/o") && WinExist("ahk_id " vars.hwnd.async.main)
+		If V1InStr(A_Clipboard, "note: ~b/o") && WinExist("ahk_id " vars.hwnd.async.main)
 		{
 			AsyncTradeReprice(vars.async.mode), Omni_Release()
 			Return
@@ -64,24 +64,24 @@
 				{
 					If (A_TickCount >= essence_last + 100)
 						EssenceTooltip(vars.general.cMouse), essence_last := A_TickCount
-					Sleep 1
+					Sleep(1)
 				}
 				LLK_Overlay(vars.hwnd.essences.main, "destroy")
 			Case "iteminfo":
 				Iteminfo()
 			Case "gemnotepad":
-				text := StrReplace(LLK_ControlGet(vars.hwnd.notepad.note), "`n", "(n)"), text .= (Blank(text) ? "" : "(n)") vars.omnikey.item.name_copy
-				While (SubStr(text, 1, 1) = " ") || (SubStr(text, 1, 3) = "(n)")
-					text := (SubStr(text, 1, 1) = " ") ? SubStr(text, 2) : SubStr(text, 4)
-				If InStr(LLK_IniRead("ini\qol tools.ini", "notepad", "gems"), vars.omnikey.item.name_copy)
+				text := V1StrReplace(LLK_ControlGet(vars.hwnd.notepad.note), "`n", "(n)"), text .= (Blank(text) ? "" : "(n)") vars.omnikey.item.name_copy
+				While (V1SubStr(text, 1, 1) = " ") || (V1SubStr(text, 1, 3) = "(n)")
+					text := (V1SubStr(text, 1, 1) = " ") ? V1SubStr(text, 2) : V1SubStr(text, 4)
+				If V1InStr(LLK_IniRead("ini\qol tools.ini", "notepad", "gems"), vars.omnikey.item.name_copy)
 					LLK_ToolTip(Lang_Trans("notepad_addgems", 2),,,,, "red")
 				Else
 				{
-					IniWrite, % LLK_StringCase(text), ini\qol tools.ini, notepad, gems
+					ErrorLevel := EUI_Status(IniWrite, LLK_StringCase(text), "ini\qol tools.ini", "notepad", "gems")
 					Notepad(), LLK_ToolTip(Lang_Trans("notepad_addgems"),,,,, "lime")
 				}
 			Case "gemnotes":
-				MouseGetPos, xMouse, yMouse
+				MouseGetPos(&xMouse, &yMouse)
 				vars.leveltracker.gemlinks.drag := 0, Leveltracker_PobGemLinks(vars.omnikey.item.name,, xMouse, yMouse + 10)
 				Omni_Release()
 				If !settings.leveltracker.gemlinksToggle
@@ -106,26 +106,26 @@
 			Case "relics":
 				Sanctum_Relics()
 			Default:
-				If RegexMatch(context, "i)^addon ")
-					vars.addons.list[StrReplace(context, "addon ")].func.Omni_OnItem()
+				If V1RegExMatch(context, "i)^addon ")
+					vars.addons.list[V1StrReplace(context, "addon ")].func.Omni_OnItem()
 		}
 	}
-	Else If Blank(vars.omnikey.hotkey2) || !Blank(vars.omnikey.hotkey2) && !InStr(A_ThisHotkey, Hotkeys_Convert(vars.omnikey.hotkey2)) ;prevent item-only omni-key from executing non-item features
+	Else If Blank(vars.omnikey.hotkey2) || !Blank(vars.omnikey.hotkey2) && !V1InStr(A_ThisHotkey, Hotkeys_Convert(vars.omnikey.hotkey2)) ;prevent item-only omni-key from executing non-item features
 		Omnikey2()
 	Omni_Release()
 }
 
 Omnikey2()
 {
-	local
 	global vars, settings
 
+	cheatsheet_on := active := ErrorLevel := start := v_stash := ""
 	If vars.omnikey.last2
 		Return
 	vars.omnikey.last2 := A_TickCount
 	String_Scroll("ESC") ;close searchstring-scrolling
 	If !IsObject(vars.omnikey)
-		vars.omnikey := {}
+		vars.omnikey := V1Map()
 
 	guide := vars.leveltracker.guide
 	If settings.features.cheatsheets && GetKeyState(settings.cheatsheets.modifier, "P")
@@ -162,7 +162,7 @@ Omnikey2()
 			Else Leveltracker_PobSkilltree("close")
 		active := 1
 	}
-	Else If settings.features.sanctum && InStr(vars.log.areaID, "sanctum") && !InStr(vars.log.areaID, "fellshrine") && vars.imagesearch.sanctum.check
+	Else If settings.features.sanctum && V1InStr(vars.log.areaID, "sanctum") && !V1InStr(vars.log.areaID, "fellshrine") && vars.imagesearch.sanctum.check
 		vars.sanctum.lock := 0, Sanctum(), active := 1
 	Else If settings.features.exchange && vars.imagesearch.exchange.check
 	{
@@ -184,12 +184,12 @@ Omnikey2()
 			Statlas_GUI()
 
 		Omni_Release(), active := 1
-		Gui, ocr_comms: Destroy
+		LLKGui.Destroy("ocr_comms")
 		LLK_Overlay(vars.hwnd.statlas.main, "destroy"), vars.hwnd.statlas.main := ""
 		If (settings.statlas.tier0 != settings.statlas.tier)
-			IniWrite, % (settings.statlas.tier0 := settings.statlas.tier), % "ini" vars.poe_version "\statlas.ini", settings, filter tier
+			ErrorLevel := EUI_Status(IniWrite, (settings.statlas.tier0 := settings.statlas.tier), "ini" vars.poe_version "\statlas.ini", "settings", "filter tier")
 		If (settings.statlas.zoom0 != settings.statlas.zoom)
-			IniWrite, % (settings.statlas.zoom0 := settings.statlas.zoom), % "ini" vars.poe_version "\statlas.ini", settings, zoom
+			ErrorLevel := EUI_Status(IniWrite, (settings.statlas.zoom0 := settings.statlas.zoom), "ini" vars.poe_version "\statlas.ini", "settings", "zoom")
 	}
 	Else If settings.features.runeshaping && vars.imagesearch["runeshaping" (settings.general.input_method = 2 ? "2" : "")].check
 	{
@@ -197,14 +197,14 @@ Omnikey2()
 			Runeshape_OCR()
 
 		If settings.runeshaping.hold_ctrl
-			SendInput, {LControl down}
+			SendInput("{LControl down}")
 		Omni_Release(), active := 1
 		If settings.runeshaping.hold_ctrl
-			SendInput, {LControl up}
+			SendInput("{LControl up}")
 		LLK_Overlay(vars.hwnd.runeshaping.main, "destroy"), vars.hwnd.runeshaping := ""
-		Gui, ocr_comms: Destroy
+		LLKGui.Destroy("ocr_comms")
 	}
-	Else If (InStr(vars.log.areaID, "_town") || LLK_StringCompare(vars.log.areaID, ["hideout"]) || (vars.log.areaID = "1_3_17_1") || vars.client.stream) && vars.leveltracker.toggle && (guide.gemList.Count() || guide.itemList.Count())
+	Else If (V1InStr(vars.log.areaID, "_town") || LLK_StringCompare(vars.log.areaID, V1Array("hideout")) || (vars.log.areaID = "1_3_17_1") || vars.client.stream) && vars.leveltracker.toggle && (guide.gemList.Count() || guide.itemList.Count())
 	{
 		start := A_TickCount
 		While GetKeyState(vars.omnikey.hotkey, "P") || !Blank(vars.omnikey.hotkey2) && GetKeyState(vars.omnikey.hotkey2, "P")
@@ -227,18 +227,18 @@ Omnikey2()
 		Return
 	}
 
-	If !stash && vars.searchstrings.enabled
+	If !v_stash && vars.searchstrings.enabled
 	{
-		If WinExist("ahk_id "vars.hwnd.searchstrings_menu.main)
+		If WinExist("ahk_id " vars.hwnd.searchstrings_menu.main)
 			String_MenuSave()
 		vars.searchstrings.pHaystack := Gdip_BitmapFromHWND(vars.hwnd.poe_client, 1)
-		For string, val in vars.searchstrings.list
+		For v_string, val in vars.searchstrings.list
 		{
-			If !val.enable || InStr(string, "_")
+			If !val.enable || V1InStr(v_string, "_")
 				Continue
-			If String_Search(string)
+			If String_Search(v_string)
 			{
-				String_ContextMenu(string)
+				String_ContextMenu(v_string)
 				Break
 			}
 		}
@@ -249,16 +249,15 @@ Omnikey2()
 
 Omni_Release()
 {
-	local
 	global vars, settings
 
-	KeyWait, % vars.omnikey.hotkey
-	KeyWait, % vars.omnikey.hotkey2
+	ErrorLevel := !KeyWait(vars.omnikey.hotkey)
+	ErrorLevel := !KeyWait(vars.omnikey.hotkey2)
 	If IsObject(vars.omnikey)
 		vars.omnikey.last := "", vars.omnikey.last2 := ""
 	If (vars.omnikey.hotkey = "capslock")
-		SetCapsLockState, Off
-	Else SendInput, % "{" settings.hotkeys.omnikey " UP}"
+		SetCapsLockState(false)
+	Else SendInput("{" settings.hotkeys.omnikey " UP}")
 
 	If (settings.iteminfo.activation = "hold") && WinExist("ahk_id " vars.hwnd.iteminfo.main)
 		LLK_Overlay(vars.hwnd.iteminfo.main, "destroy")
@@ -266,31 +265,31 @@ Omni_Release()
 		LLK_Overlay(vars.hwnd.mapinfo.main, "destroy")
 	If (settings.features.sanctum) && !vars.sanctum.lock && !vars.sanctum.scanning && WinExist("ahk_id " vars.hwnd.sanctum.main)
 		Sanctum("close")
-	Sleep 200 ;to prevent another omni-key trigger when releasing the key after a long-press
+	Sleep(200) ;to prevent another omni-key trigger when releasing the key after a long-press
 }
 
 Omni_Context(mode := 0)
 {
-	local
 	global vars, settings
 
+	item := check := start := ""
 	If mode
 		Iteminfo(2)
-	clip := !mode ? vars.omnikey.clipboard : Clipboard, item := vars.omnikey.item
+	clip := !mode ? vars.omnikey.clipboard : A_Clipboard, item := vars.omnikey.item
 
 	If !vars.poe_version
-		While (!settings.features.stash || GetKeyState("ALT", "P")) && (GetKeyState(vars.omnikey.hotkey, "P") || !Blank(vars.omnikey.hotkey2) && GetKeyState(vars.omnikey.hotkey2, "P")) && InStr(item.name, "Essence of ", 1) || (item.name = "remnant of corruption")
+		While (!settings.features.stash || GetKeyState("ALT", "P")) && (GetKeyState(vars.omnikey.hotkey, "P") || !Blank(vars.omnikey.hotkey2) && GetKeyState(vars.omnikey.hotkey2, "P")) && V1InStr(item.name, "Essence of ", 1) || (item.name = "remnant of corruption")
 			If (A_TickCount >= vars.omnikey.start + 200)
 				Return "essences"
 
-	If vars.hwnd.anoints.main && RegExMatch(vars.omnikey.item.name, "^(Potent\s){0,1}(Diluted|Liquid|Concentrated)\s.*|.*\sOil$")
+	If vars.hwnd.anoints.main && V1RegExMatch(vars.omnikey.item.name, "^(Potent\s){0,1}(Diluted|Liquid|Concentrated)\s.*|.*\sOil$")
 		Return "anoints_stock"
 
 	If settings.features.lootfilter && (item.name || item.itembase) && (vars.hwnd.lootfilter.main && WinExist("ahk_id " vars.hwnd.lootfilter.main) || GetKeyState(settings.lootfilter.modifier_key, "P"))
 		Return "lootfilter"
 	;If WinExist("ahk_id " vars.hwnd.recombination.main) && LLK_PatternMatch(item.class, "", vars.recombination.classes,,, 0)
 	;	Return "recombination"
-	If WinExist("ahk_id "vars.hwnd.legion.main) && (item.itembase = "Timeless Jewel")
+	If WinExist("ahk_id " vars.hwnd.legion.main) && (item.itembase = "Timeless Jewel")
 		Return "legion"
 	If WinExist("ahk_id " vars.hwnd.notepad.main) && (vars.notepad.selected_entry = "gems") && (item.rarity = Lang_Trans("items_gem"))
 		Return "gemnotepad"
@@ -299,16 +298,14 @@ Omni_Context(mode := 0)
 		If (A_TickCount >= vars.omnikey.start + 200)
 			Return "gemnotes"
 
-	If settings.features.sanctum && settings.sanctum.relics && (item.class = Lang_Trans("items_relics")) && RegExMatch(vars.log.areaID, "i)sanctumfoyer_fellshrine|g2_13")
+	If settings.features.sanctum && settings.sanctum.relics && (item.class = Lang_Trans("items_relics")) && V1RegExMatch(vars.log.areaID, "i)sanctumfoyer_fellshrine|g2_13")
 		While GetKeyState(vars.omnikey.hotkey, "P") || !Blank(vars.omnikey.hotkey2) && GetKeyState(vars.omnikey.hotkey2, "P")
 			If (A_TickCount >= vars.omnikey.start + 200)
 				Return "relics"
 
-	If (!vars.poe_version && !LLK_PatternMatch(item.name "`n" item.itembase, "", ["Doryani", "Maple"]) && LLK_PatternMatch(item.name "`n" item.itembase, "", ["Map", "Chart", "Invitation", "Blueprint:", "Contract:", "Expedition Logbook"])
-	|| vars.poe_version && LLK_PatternMatch(item.name "`n" item.itembase, "", [Lang_Trans("items_waystone")]))
-	&& (item.rarity != Lang_Trans("items_unique"))
+	If (!vars.poe_version && !LLK_PatternMatch(item.name "`n" item.itembase, "", V1Array("Doryani", "Maple")) && LLK_PatternMatch(item.name "`n" item.itembase, "", V1Array("Map", "Chart", "Invitation", "Blueprint:", "Contract:", "Expedition Logbook")) || vars.poe_version && LLK_PatternMatch(item.name "`n" item.itembase, "", V1Array(Lang_Trans("items_waystone")))) && (item.rarity != Lang_Trans("items_unique"))
 	{
-		If InStr(clip, Lang_Trans("items_mapreward"))
+		If V1InStr(clip, Lang_Trans("items_mapreward"))
 			Return "context_menu"
 
 		If settings.features.mapinfo
@@ -342,160 +339,157 @@ Omni_Context(mode := 0)
 			If val.func.Omni_ItemContext()
 				Return "addon " key
 
-	If !LLK_PatternMatch(item.name "`n" item.itembase, "", ["Map", "Waystone", "Invitation", "Blueprint:", "Contract:", "Expedition Logbook"]) || LLK_PatternMatch(item.name "`n" item.itembase, "", ["Doryani", "Maple"])
-	|| (item.rarity = Lang_Trans("items_unique"))
+	If !LLK_PatternMatch(item.name "`n" item.itembase, "", V1Array("Map", "Waystone", "Invitation", "Blueprint:", "Contract:", "Expedition Logbook")) || LLK_PatternMatch(item.name "`n" item.itembase, "", V1Array("Doryani", "Maple")) || (item.rarity = Lang_Trans("items_unique"))
 		Return "context_menu"
 }
 
 Omni_ContextMenu()
 {
-	local
 	global vars, settings, db
 
+	hwnd0 := item := style := width := hwnd := clip := check := reward := ""
+	w1 := sacrifice := w2 := v_class := hwnd1 := w3 := hwnd2 := w4 := ""
+	hwnd4 := w := w5 := w6 := cluster_type := w7 := w8 := w12 := ""
+	w10 := w11 := w9 := mouseX := mouseY := h := xTarget := yTarget := ""
 	If !IsObject(db.item_bases)
 		DB_Load("item_bases")
 
 	Loop 2
 	{
-		Gui, omni_context: New, -Caption +LastFound +AlwaysOnTop +ToolWindow +Border HWNDhwnd0
-		Gui, omni_context: Margin, % settings.general.fWidth, % settings.general.fWidth//2
-		Gui, omni_context: Color, Black
-		Gui, omni_context: Font, % "s"settings.general.fSize " cWhite", % vars.system.font
-		vars.hwnd.omni_context := {"main": hwnd0}, vars.omni_context := {}, item := vars.omnikey.item, style := (A_Index = 2) ? " w" width : "", hwnd := ""
+		hwnd0 := LLKGui.New("omni_context", "-Caption +LastFound +AlwaysOnTop +ToolWindow +Border ")
+		LLKGui.Margin("omni_context", settings.general.fWidth, settings.general.fWidth//2)
+		LLKGui.Color("omni_context", "Black")
+		LLKGui.Font("omni_context", "s" settings.general.fSize " cWhite", vars.system.font)
+		vars.hwnd.omni_context := V1Map("main", hwnd0), vars.omni_context := V1Map(), item := vars.omnikey.item, style := (A_Index = 2) ? " w" width : "", hwnd := ""
 		clip := vars.omnikey.clipboard
 
-		If !LLK_PatternMatch(item.name "`n" item.itembase, "", ["Doryani", "Maple"]) && LLK_PatternMatch(item.name "`n" item.itembase, "", ["Map", "Invitation", "Blueprint:", "Contract:", "Expedition Logbook"])
-		&& (check := InStr(clip, Lang_Trans("items_mapreward")))
+		If !LLK_PatternMatch(item.name "`n" item.itembase, "", V1Array("Doryani", "Maple")) && LLK_PatternMatch(item.name "`n" item.itembase, "", V1Array("Map", "Invitation", "Blueprint:", "Contract:", "Expedition Logbook")) && (check := V1InStr(clip, Lang_Trans("items_mapreward")))
 		{
-			reward := SubStr(clip, check + StrLen(Lang_Trans("items_mapreward")) + 1), reward := StrReplace(SubStr(reward, 1, InStr(reward, "`r") - 1), Lang_Trans("items_mapreward_foil"))
-			Gui, omni_context: Add, Text, % "Section gOmni_ContextMenuPick HWNDhwnd" style, % "wiki: " LLK_StringCase(reward)
-			ControlGetPos,,, w1,,, % "ahk_id " hwnd
+			reward := V1SubStr(clip, check + StrLen(Lang_Trans("items_mapreward")) + 1), reward := V1StrReplace(V1SubStr(reward, 1, V1InStr(reward, "`r") - 1), Lang_Trans("items_mapreward_foil"))
+			hwnd := LLKGui.Add("omni_context", "Text", "Section gOmni_ContextMenuPick " style, "wiki: " LLK_StringCase(reward))
+			EUI_Position(ControlGetPos, , , &w1, , hwnd)
 			vars.hwnd.omni_context.wiki_exact := hwnd, vars.omni_context[hwnd] := reward
 		}
-		Else If (settings.general.lang_client = "english") && InStr(item.name "`n" item.itembase, "inscribed ultimatum") && (check := InStr(clip, "requires sacrifice: "))
+		Else If (settings.general.lang_client = "english") && V1InStr(item.name "`n" item.itembase, "inscribed ultimatum") && (check := V1InStr(clip, "requires sacrifice: "))
 		{
-			sacrifice := SubStr(clip, check + StrLen("requires sacrifice: ")), sacrifice := Trim(SubStr(sacrifice, 1, (check := RegExMatch(sacrifice, "i)\sx\d")) ? check - 1 : InStr(sacrifice, "`n") - 1), " `r`n")
-			reward := SubStr(clip, InStr(clip, "reward: ") + 8), reward := Trim(SubStr(reward, 1, (check := RegExMatch(reward, "i)\sx\d")) ? check - 1 : InStr(reward, "`n") - 1), " `r`n")
+			sacrifice := V1SubStr(clip, check + StrLen("requires sacrifice: ")), sacrifice := Trim(V1SubStr(sacrifice, 1, (check := V1RegExMatch(sacrifice, "i)\sx\d")) ? check - 1 : V1InStr(sacrifice, "`n") - 1), " `r`n")
+			reward := V1SubStr(clip, V1InStr(clip, "reward: ") + 8), reward := Trim(V1SubStr(reward, 1, (check := V1RegExMatch(reward, "i)\sx\d")) ? check - 1 : V1InStr(reward, "`n") - 1), " `r`n")
 
-			Gui, omni_context: Add, Text, % "Section gOmni_ContextMenuPick HWNDhwnd" style, % "wiki: inscribed ultimatum"
-			ControlGetPos,,, w1,,, % "ahk_id " hwnd
+			hwnd := LLKGui.Add("omni_context", "Text", "Section gOmni_ContextMenuPick " style, "wiki: inscribed ultimatum")
+			EUI_Position(ControlGetPos, , , &w1, , hwnd)
 			vars.hwnd.omni_context.wiki_exact := hwnd, vars.omni_context[hwnd] := "Inscribed Ultimatum"
 
-			If !InStr(clip, "sacrificed currency")
+			If !V1InStr(clip, "sacrificed currency")
 			{
-				Gui, omni_context: Add, Text, % "Section gOmni_ContextMenuPick HWNDhwnd" style, % "wiki: " LLK_StringCase(sacrifice . (InStr(reward, "sacrificed") ? "" : " && " reward))
-				ControlGetPos,,, w2,,, % "ahk_id " hwnd
-				vars.hwnd.omni_context.wiki_exact := hwnd, vars.omni_context[hwnd] := sacrifice . (InStr(reward, "sacrificed") ? "" : "|" reward)
-				Clipboard := "^(" StrReplace(sacrifice . (InStr(reward, "sacrificed") ? "" : "|" reward), " ", ".") ")$"
+				hwnd := LLKGui.Add("omni_context", "Text", "Section gOmni_ContextMenuPick " style, "wiki: " LLK_StringCase(sacrifice . (V1InStr(reward, "sacrificed") ? "" : " && " reward)))
+				EUI_Position(ControlGetPos, , , &w2, , hwnd)
+				vars.hwnd.omni_context.wiki_exact := hwnd, vars.omni_context[hwnd] := sacrifice . (V1InStr(reward, "sacrificed") ? "" : "|" reward)
+				A_Clipboard := "^(" V1StrReplace(sacrifice . (V1InStr(reward, "sacrificed") ? "" : "|" reward), " ", ".") ")$"
 			}
 		}
 		Else
 		{
-			If !(item.unid && item.rarity = Lang_Trans("items_unique")) && (LLK_PatternMatch(item.name, "", ["Splinter"]) || item.itembase || !LLK_PatternMatch(item.rarity, "", [Lang_Trans("items_magic"), Lang_Trans("items_rare"), Lang_Trans("items_currency")]))
-			&& (settings.general.lang_client = "english")
+			If !(item.unid && item.rarity = Lang_Trans("items_unique")) && (LLK_PatternMatch(item.name, "", V1Array("Splinter")) || item.itembase || !LLK_PatternMatch(item.rarity, "", V1Array(Lang_Trans("items_magic"), Lang_Trans("items_rare"), Lang_Trans("items_currency")))) && (settings.general.lang_client = "english")
 			{
-				Gui, omni_context: Add, Text, % "Section gOmni_ContextMenuPick HWNDhwnd" style, % "wiki: " LLK_StringCase(StrReplace(item[item.itembase && item.rarity != Lang_Trans("items_unique") ? "itembase" : "name"], "foulborn "))
-				ControlGetPos,,, w1,,, % "ahk_id " hwnd
-				vars.hwnd.omni_context.wiki_exact := hwnd, vars.omni_context[hwnd] := StrReplace(item[item.itembase && item.rarity != Lang_Trans("items_unique") ? "itembase" : "name"], "foulborn ")
+				hwnd := LLKGui.Add("omni_context", "Text", "Section gOmni_ContextMenuPick " style, "wiki: " LLK_StringCase(V1StrReplace(item[item.itembase && item.rarity != Lang_Trans("items_unique") ? "itembase" : "name"], "foulborn ")))
+				EUI_Position(ControlGetPos, , , &w1, , hwnd)
+				vars.hwnd.omni_context.wiki_exact := hwnd, vars.omni_context[hwnd] := V1StrReplace(item[item.itembase && item.rarity != Lang_Trans("items_unique") ? "itembase" : "name"], "foulborn ")
 			}
 
-			If (item.rarity != Lang_Trans("items_unique")) && !Blank(item.class)
-			&& (settings.general.lang_client = "english" && !InStr(item.class, "currency") || (LLK_HasVal(db.item_bases._classes, item.class) || vars.poe_version && (vars.omnikey.poedb[item.class] || item.class = "augment")) || LLK_PatternMatch(item.name, "", ["Essence of", "Scarab", "Catalyst", " Oil", "Memory of "])) || RegExMatch(item.name, "^(Potent\s){0,1}(Diluted|Liquid|Concentrated)\s")
+			If (item.rarity != Lang_Trans("items_unique")) && !Blank(item.class) && (settings.general.lang_client = "english" && !V1InStr(item.class, "currency") || (LLK_HasVal(db.item_bases._classes, item.class) || vars.poe_version && (vars.omnikey.poedb[item.class] || item.class = "augment")) || LLK_PatternMatch(item.name, "", V1Array("Essence of", "Scarab", "Catalyst", " Oil", "Memory of "))) || V1RegExMatch(item.name, "^(Potent\s){0,1}(Diluted|Liquid|Concentrated)\s")
 			{
 				If !Blank(LLK_HasVal(db.item_bases._classes, item.class))
-					class := db.item_bases._classes[LLK_HasVal(db.item_bases._classes, item.class)]
-				Else If RegExMatch(item.name, "^(Potent\s){0,1}(Diluted|Liquid|Concentrated)\s")
-					class := "Liquid emotion"
-				Else If LLK_PatternMatch(item.name, "", ["Essence of", "Scarab", "Catalyst", " Oil", "Memory of "])
-					class := LLK_PatternMatch(item.name, "", ["Essence of", "Scarab", "Catalyst", " Oil", "Memory of "])
+					v_class := db.item_bases._classes[LLK_HasVal(db.item_bases._classes, item.class)]
+				Else If V1RegExMatch(item.name, "^(Potent\s){0,1}(Diluted|Liquid|Concentrated)\s")
+					v_class := "Liquid emotion"
+				Else If LLK_PatternMatch(item.name, "", V1Array("Essence of", "Scarab", "Catalyst", " Oil", "Memory of "))
+					v_class := LLK_PatternMatch(item.name, "", V1Array("Essence of", "Scarab", "Catalyst", " Oil", "Memory of "))
 				Else If (settings.general.lang_client = "english") || vars.poe_version
-					class := (item.class = "corpses" ? "corpse item" : item.class)
+					v_class := (item.class = "corpses" ? "corpse item" : item.class)
 
-				Gui, omni_context: Add, Text, % "Section" (hwnd ? " xs " : " ") "gOmni_ContextMenuPick HWNDhwnd" style, % "wiki: "
-				. (class = "augment" ? (InStr(item.name, Lang_Trans("items_soul_core")) ? "soul cores" : (InStr(item.name, Lang_Trans("items_idol")) ? "idols" : "runes")) : LLK_StringCase((InStr(item.itembase, "Runic ") ? "runic " : "") . class))
-				ControlGetPos,,, w2,,, % "ahk_id " hwnd
-				If (class != "cluster jewels") && (!Blank(LLK_HasVal(db.item_bases._classes, item.class)) || vars.poe_version && vars.omnikey.poedb[item.class] || InStr(item.class, "heist") && item.itembase)
+				hwnd := LLKGui.Add("omni_context", "Text", "Section" (hwnd ? " xs " : " ") "gOmni_ContextMenuPick " style, "wiki: " . (v_class = "augment" ? (V1InStr(item.name, Lang_Trans("items_soul_core")) ? "soul cores" : (V1InStr(item.name, Lang_Trans("items_idol")) ? "idols" : "runes")) : LLK_StringCase((V1InStr(item.itembase, "Runic ") ? "runic " : "") . v_class)))
+				EUI_Position(ControlGetPos, , , &w2, , hwnd)
+				If (v_class != "cluster jewels") && (!Blank(LLK_HasVal(db.item_bases._classes, item.class)) || vars.poe_version && vars.omnikey.poedb[item.class] || V1InStr(item.class, "heist") && item.itembase)
 				{
-					Gui, omni_context: Add, Text, % "Section xs gOmni_ContextMenuPick HWNDhwnd1" style, % "poe.db: " Lang_Trans("system_poedb_lang", 2)
-					ControlGetPos,,, w3,,, % "ahk_id " hwnd1
+					hwnd1 := LLKGui.Add("omni_context", "Text", "Section xs gOmni_ContextMenuPick " style, "poe.db: " Lang_Trans("system_poedb_lang", 2))
+					EUI_Position(ControlGetPos, , , &w3, , hwnd1)
 				}
-				If !item.unid && (settings.general.lang_client = "english") && !LLK_PatternMatch(item.name, "", ["Essence of", "Scarab", "Catalyst", " Oil"])
-				&& (vars.poe_version && db.item_bases[item.class] || !vars.poe_version && !Blank(LLK_HasVal(db.item_bases._classes, item.class)))
+				If !item.unid && (settings.general.lang_client = "english") && !LLK_PatternMatch(item.name, "", V1Array("Essence of", "Scarab", "Catalyst", " Oil")) && (vars.poe_version && db.item_bases[item.class] || !vars.poe_version && !Blank(LLK_HasVal(db.item_bases._classes, item.class)))
 				{
-					Gui, omni_context: Add, Text, % "Section xs gOmni_ContextMenuPick HWNDhwnd2" style, % "craft of exile"
-					ControlGetPos,,, w4,,, % "ahk_id " hwnd2
+					hwnd2 := LLKGui.Add("omni_context", "Text", "Section xs gOmni_ContextMenuPick " style, "craft of exile")
+					EUI_Position(ControlGetPos, , , &w4, , hwnd2)
 				}
 				;If !vars.poe_version && LLK_PatternMatch(item.class, "", vars.recombination.classes,,, 0)
 				;	Gui, omni_context: Add, Text, % "Section xs gOmni_ContextMenuPick HWNDhwnd3 " style, % "recombination"
-				If settings.features.anoints && RegExMatch(item.name, "^(Potent\s){0,1}(Diluted|Liquid|Concentrated)\s|\sOil$")
-					Gui, omni_context: Add, Text, % "Section xs gOmni_ContextMenuPick HWNDhwnd4 " style, % Lang_Trans("ms_anoints")
+				If settings.features.anoints && V1RegExMatch(item.name, "^(Potent\s){0,1}(Diluted|Liquid|Concentrated)\s|\sOil$")
+					hwnd4 := LLKGui.Add("omni_context", "Text", "Section xs gOmni_ContextMenuPick  " style, Lang_Trans("ms_anoints"))
 
-				vars.hwnd.omni_context.wiki_class := hwnd, vars.omni_context[hwnd] := (class = "augment") ? (InStr(item.name, Lang_Trans("items_soul_core")) ? "soul core" : (InStr(item.name, Lang_Trans("items_idol")) ? "idol" : "rune")) : class, vars.hwnd.omni_context.poedb := hwnd1
+				vars.hwnd.omni_context.wiki_class := hwnd, vars.omni_context[hwnd] := (v_class = "augment") ? (V1InStr(item.name, Lang_Trans("items_soul_core")) ? "soul core" : (V1InStr(item.name, Lang_Trans("items_idol")) ? "idol" : "rune")) : v_class, vars.hwnd.omni_context.poedb := hwnd1
 				vars.hwnd.omni_context.craftofexile := hwnd2, vars.hwnd.omni_context.anoints := hwnd4 ;vars.hwnd.omni_context.recombination := hwnd3
 				width := (Max(w, w1, w2) > width) ? Max(w, w1, w2) : width
 			}
 			Else If (item.rarity = Lang_Trans("items_unique")) && !Blank(item.class) && !Blank(item.attributes)
 			{
-				Gui, omni_context: Add, Text, % "Section xs gOmni_ContextMenuPick HWNDhwnd1" style, % "poe.db: " Lang_Trans("system_poedb_lang", 3)
-				ControlGetPos,,, w3,,, % "ahk_id " hwnd1
+				hwnd1 := LLKGui.Add("omni_context", "Text", "Section xs gOmni_ContextMenuPick " style, "poe.db: " Lang_Trans("system_poedb_lang", 3))
+				EUI_Position(ControlGetPos, , , &w3, , hwnd1)
 				vars.hwnd.omni_context.poedb := hwnd1
 			}
 
-			If InStr(item.name, "to the goddess")
+			If V1InStr(item.name, "to the goddess")
 			{
-				Gui, omni_context: Add, Text, % "Section" (hwnd ? " xs " : " ") "gOmni_ContextMenuPick HWNDhwnd", % "poelab.com"
-				ControlGetPos,,, w5,,, % "ahk_id " hwnd
+				hwnd := LLKGui.Add("omni_context", "Text", "Section" (hwnd ? " xs " : " ") "gOmni_ContextMenuPick ", "poelab.com")
+				EUI_Position(ControlGetPos, , , &w5, , hwnd)
 				vars.hwnd.omni_context.poelab := hwnd
 			}
 
-			If (class = "oil")
+			If (v_class = "oil")
 			{
-				Gui, omni_context: Add, Text, % "Section" (hwnd ? " xs " : " ") "gOmni_ContextMenuPick HWNDhwnd", % "raelys' blight-helper"
-				ControlGetPos,,, w6,,, % "ahk_id " hwnd
+				hwnd := LLKGui.Add("omni_context", "Text", "Section" (hwnd ? " xs " : " ") "gOmni_ContextMenuPick ", "raelys' blight-helper")
+				EUI_Position(ControlGetPos, , , &w6, , hwnd)
 				vars.hwnd.omni_context.oiltable := hwnd
 			}
 
-			If (class = "Cluster jewels")
+			If (v_class = "Cluster jewels")
 			{
-				cluster_type := InStr(item.itembase, "small") ? "small" : InStr(item.itembase, "medium") ? "medium" : "large"
-				Gui, omni_context: Add, Text, % "Section" (hwnd ? " xs " : " ") "gOmni_ContextMenuPick HWNDhwnd" style, % "poe.db: all clusters"
-				Gui, omni_context: Add, Text, % "Section xs gOmni_ContextMenuPick HWNDhwnd1" style, % "poe.db: " . cluster_type . " clusters"
-				ControlGetPos,,, w7,,, % "ahk_id " hwnd
-				ControlGetPos,,, w8,,, % "ahk_id " hwnd1
+				cluster_type := V1InStr(item.itembase, "small") ? "small" : V1InStr(item.itembase, "medium") ? "medium" : "large"
+				hwnd := LLKGui.Add("omni_context", "Text", "Section" (hwnd ? " xs " : " ") "gOmni_ContextMenuPick " style, "poe.db: all clusters")
+				hwnd1 := LLKGui.Add("omni_context", "Text", "Section xs gOmni_ContextMenuPick " style, "poe.db: " . cluster_type . " clusters")
+				EUI_Position(ControlGetPos, , , &w7, , hwnd)
+				EUI_Position(ControlGetPos, , , &w8, , hwnd1)
 				vars.hwnd.omni_context.poedb := hwnd, vars.hwnd.omni_context.poedb1 := hwnd1
 				If (cluster_type = "large")
 				{
-					Gui, omni_context: Add, Text, % "Section xs gOmni_ContextMenuPick HWNDhwnd" style, % "cluster calc"
-					ControlGetPos,,, w12,,, % "ahk_id " hwnd
+					hwnd := LLKGui.Add("omni_context", "Text", "Section xs gOmni_ContextMenuPick " style, "cluster calc")
+					EUI_Position(ControlGetPos, , , &w12, , hwnd)
 					vars.hwnd.omni_context.clustercalc := hwnd
 				}
 			}
 
-			If !item.unid && (item.itembase = "Timeless Jewel") && InStr(vars.omnikey.clipboard, Lang_Trans("items_uniquemod"))
+			If !item.unid && (item.itembase = "Timeless Jewel") && V1InStr(vars.omnikey.clipboard, Lang_Trans("items_uniquemod"))
 			{
 				;Gui, omni_context: Add, Text, % "Section" (hwnd ? " xs " : " ") "gOmni_ContextMenuPick HWNDhwnd" style, % "seed-explorer"
 				;ControlGetPos,,, w9,,, % "ahk_id " hwnd
-				Gui, omni_context: Add, Text, % "Section xs gOmni_ContextMenuPick HWNDhwnd1" style, % "vilsol's calculator"
-				ControlGetPos,,, w10,,, % "ahk_id " hwnd
+				hwnd1 := LLKGui.Add("omni_context", "Text", "Section xs gOmni_ContextMenuPick " style, "vilsol's calculator")
+				EUI_Position(ControlGetPos, , , &w10, , hwnd)
 				;vars.hwnd.omni_context.seed := hwnd
 				vars.hwnd.omni_context.vilsol := hwnd1
 			}
 
 			If !item.unid && item.sockets && !vars.poe_version
 			{
-				Gui, omni_context: Add, Text, % "Section" (hwnd ? " xs " : " ") "gOmni_ContextMenuPick HWNDhwnd" style, % "chromatic calculator"
-				ControlGetPos,,, w11,,, % "ahk_id " hwnd
+				hwnd := LLKGui.Add("omni_context", "Text", "Section" (hwnd ? " xs " : " ") "gOmni_ContextMenuPick " style, "chromatic calculator")
+				EUI_Position(ControlGetPos, , , &w11, , hwnd)
 				vars.hwnd.omni_context.chromatics := hwnd
 			}
 		}
 		Loop 12
-			w%A_Index% := !w%A_Index% ? 0 : w%A_Index%
+			%("w" A_Index)% := !%("w" A_Index)% ? 0 : %("w" A_Index)%
 		width := Max(w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11)
 	}
 
-	MouseGetPos, mouseX, mouseY
-	Gui, omni_context: Show, % "NA x10000 y10000"
-	WinGetPos,,, w, h, % "ahk_id " vars.hwnd.omni_context.main
+	MouseGetPos(&mouseX, &mouseY)
+	LLKGui.Show("omni_context", "NA x10000 y10000")
+	EUI_Position(WinGetPos, , , &w, &h, "ahk_id " vars.hwnd.omni_context.main)
 	If (settings.general.input_method = 2)
 	{
 		xTarget := vars.monitor.x + vars.client.xc + vars.client.h * 0.174 - w
@@ -507,71 +501,71 @@ Omni_ContextMenu()
 		yTarget := (mouseY + h > vars.client.y + vars.client.h) ? vars.client.y + vars.client.h - h : mouseY
 	}
 	If (w > 50)
-		Gui, omni_context: Show, % "NA x" xTarget " y" yTarget
-	Else Gui, omni_context: Destroy
+		LLKGui.Show("omni_context", "NA x" xTarget " y" yTarget)
+	Else LLKGui.Destroy("omni_context")
 }
 
 Omni_ContextMenuPick(cHWND)
 {
-	local
 	global vars, settings
 
-	item := vars.omnikey.item, check := LLK_HasVal(vars.hwnd.omni_context, cHWND), control := SubStr(check, InStr(check, " ") + 1)
-	KeyWait, LButton
-	If InStr(check, "wiki_")
+	check := v_class := page := ""
+	item := vars.omnikey.item, check := LLK_HasVal(vars.hwnd.omni_context, cHWND), control := V1SubStr(check, V1InStr(check, " ") + 1)
+	ErrorLevel := !KeyWait("LButton")
+	If V1InStr(check, "wiki_")
 	{
-		class := StrReplace(vars.omni_context[cHWND], " ", "_"), class := (class = "body_armours") ? "Body_armour" : (InStr(item.itembase, "Runic ") ? "Runic_base_type#" : "") . class
-		class := StrReplace(class, "Jewels", "jewel"), class := InStr(item.class, "heist ") ? "Rogue's_equipment#" . StrReplace(item.class, "heist ") : class
-		Loop, Parse, class, `|
-			Run, % "https://www.poe" Trim(vars.poe_version, " ") "wiki.net/wiki/" . A_LoopField
+		v_class := V1StrReplace(vars.omni_context[cHWND], " ", "_"), v_class := (v_class = "body_armours") ? "Body_armour" : (V1InStr(item.itembase, "Runic ") ? "Runic_base_type#" : "") . v_class
+		v_class := V1StrReplace(v_class, "Jewels", "jewel"), v_class := V1InStr(item.class, "heist ") ? "Rogue's_equipment#" . V1StrReplace(item.class, "heist ") : v_class
+		Loop Parse v_class, "`|"
+			Run("https://www.poe" Trim(vars.poe_version, " ") "wiki.net/wiki/" . A_LoopField)
 	}
 	Else If (check = "poelab")
 	{
-		Run, % "https://www.poelab.com/"
+		Run("https://www.poelab.com/")
 		If settings.qol.lab
 		{
-			WinWaitActive, ahk_group snipping_tools,, 2
+			ErrorLevel := !WinWaitActive("ahk_group snipping_tools", , 2)
 			ToolTip_Mouse("lab", 1)
 		}
 		If settings.qol.lab
 			Lab("import")
 	}
 	Else If (check = "oiltable")
-		Run, https://blight.raelys.com/
-	Else If InStr(check, "poedb")
+		Run("https://blight.raelys.com/")
+	Else If V1InStr(check, "poedb")
 	{
-		If InStr(item.itembase, "Cluster Jewel")
-			page := (InStr(A_GuiControl, "all clusters") ? "" : (InStr(item.itembase, "small") ? "Small_" : InStr(item.itembase, "medium") ? "Medium_" : "Large_")) "Cluster_Jewel"
-		Else If InStr(item.itembase, "Runic ", 1)
+		If V1InStr(item.itembase, "Cluster Jewel")
+			page := (V1InStr(A_GuiControl, "all clusters") ? "" : (V1InStr(item.itembase, "small") ? "Small_" : V1InStr(item.itembase, "medium") ? "Medium_" : "Large_")) "Cluster_Jewel"
+		Else If V1InStr(item.itembase, "Runic ", 1)
 			page := (item.class = "boots") ? "Runic_Sabatons" : (item.class = "helmets") ? "Runic_Crown" : "Runic_Gauntlets"
-		Else If !Blank(LLK_HasVal(["unset ring", "iron flask", "bone ring", "convoking wand", "bone spirit shield", "silver flask", Lang_Trans("items_cannon")], item.itembase)) || InStr(item.class, "jewels") || InStr(item.class, "heist")
-			page := StrReplace(item.itembase, " ", "_")
-		Else page := StrReplace(item.class, " ", "_") . item.attributes
-		Run, % "https://poe" Trim(vars.poe_version, " ") "db.tw/" . Lang_Trans("system_poedb_lang") . "/" . page . (item.rarity = Lang_Trans("items_unique") ? "#VaalOrbCorrupted" (vars.poe_version ? "Enchantment" : "Implicit") : (InStr(page, "cluster_jewel") ? "#EnchantmentModifiers" : "#ModifiersCalc"))
-		Clipboard := item.ilvl
-		If InStr(page, "cluster_jewel") && settings.features.browser
+		Else If !Blank(LLK_HasVal(V1Array("unset ring", "iron flask", "bone ring", "convoking wand", "bone spirit shield", "silver flask", Lang_Trans("items_cannon")), item.itembase)) || V1InStr(item.class, "jewels") || V1InStr(item.class, "heist")
+			page := V1StrReplace(item.itembase, " ", "_")
+		Else page := V1StrReplace(item.class, " ", "_") . item.attributes
+		Run("https://poe" Trim(vars.poe_version, " ") "db.tw/" . Lang_Trans("system_poedb_lang") . "/" . page . (item.rarity = Lang_Trans("items_unique") ? "#VaalOrbCorrupted" (vars.poe_version ? "Enchantment" : "Implicit") : (V1InStr(page, "cluster_jewel") ? "#EnchantmentModifiers" : "#ModifiersCalc")))
+		A_Clipboard := item.ilvl
+		If V1InStr(page, "cluster_jewel") && settings.features.browser
 		{
-			WinWaitActive, ahk_group snipping_tools,, 2
+			ErrorLevel := !WinWaitActive("ahk_group snipping_tools", , 2)
 			ToolTip_Mouse("cluster", 1)
 		}
 	}
 	Else If (check = "clustercalc")
-		Run, % "https://clusters.poetools.dev/"
+		Run("https://clusters.poetools.dev/")
 	Else If (check = "craftofexile")
-		Run, % "https://www.craftofexile.com/?game=poe" (vars.poe_version ? "2" : "1")
+		Run("https://www.craftofexile.com/?game=poe" (vars.poe_version ? "2" : "1"))
 	Else If (check = "seed")
 		Legion_Parse(), Legion_GUI()
 	Else If (check = "vilsol")
 	{
 		Legion_Parse()
-		Run, % "https://vilsol.github.io/timeless-jewels/tree?jewel=" vars.legion.jewel_number "&conqueror=" LLK_StringCase(vars.legion.leader,, 1) "&seed=" vars.legion.seed "&mode=seed"
+		Run("https://vilsol.github.io/timeless-jewels/tree?jewel=" vars.legion.jewel_number "&conqueror=" LLK_StringCase(vars.legion.leader,, 1) "&seed=" vars.legion.seed "&mode=seed")
 	}
 	Else If (check = "chromatics")
 	{
-		Run, https://siveran.github.io/calc.html
+		Run("https://siveran.github.io/calc.html")
 		If settings.features.browser
 		{
-			WinWaitActive, ahk_group snipping_tools,, 1
+			ErrorLevel := !WinWaitActive("ahk_group snipping_tools", , 1)
 			ToolTip_Mouse("chromatics", 1)
 		}
 	}
@@ -579,14 +573,14 @@ Omni_ContextMenuPick(cHWND)
 		Recombination()
 	Else If (check = "anoints")
 		Anoints()
-	Gui, omni_context: Destroy
+	LLKGui.Destroy("omni_context")
 }
 
 Omni_ItemInfo()
 {
-	local
 	global vars, settings, db
 
+	loopfield := stack := ""
 	Iteminfo(2)
 	item := vars.omnikey.item, clip := vars.omnikey.clipboard ;short-cut variables
 	If !IsObject(db.item_bases)
@@ -595,53 +589,53 @@ Omni_ItemInfo()
 	If !vars.poe_version && item.itembase
 	{
 		item.attributes := ""
-		For class, val in db.item_bases
-			If InStr(item.class, class)
+		For v_class, val in db.item_bases
+			If V1InStr(item.class, v_class)
 				For subtype, val1 in val
 					If val1.HasKey(item.itembase)
-						item.attributes .= InStr(subtype, "armour") ? "_str" : "", item.attributes .= InStr(subtype, "evasion") ? "_dex" : "", item.attributes .= InStr(subtype, "energy") ? "_int" : ""
+						item.attributes .= V1InStr(subtype, "armour") ? "_str" : "", item.attributes .= V1InStr(subtype, "evasion") ? "_dex" : "", item.attributes .= V1InStr(subtype, "energy") ? "_int" : ""
 	}
 	Else If vars.poe_version && item.class && (vars.omnikey.poedb[item.class] = 2)
 	{
 		item.attributes := ""
-		For class, val in db.item_bases
-			If InStr(item.class, class)
+		For v_class, val in db.item_bases
+			If V1InStr(item.class, v_class)
 				If val.HasKey(item.itembase)
 					item.attributes .= (val[item.itembase].ar ? "_str" : ""), item.attributes .= (val[item.itembase].ev ? "_dex" : ""), item.attributes .= (val[item.itembase].es ? "_int" : "")
 	}
 
-	Loop, Parse, clip, `n, % "`r " ;store the item's class, rarity, and miscellaneous info
+	Loop Parse clip, "`n", "`r " ;store the item's class, rarity, and miscellaneous info
 	{
 		loopfield := A_LoopField
-		If InStr(A_LoopField, Lang_Trans("items_level"), 1) && !InStr(A_LoopField, Lang_Trans("items_ilevel"))
-			item.lvl_req := StrReplace(SubStr(A_LoopField, InStr(A_LoopField, ":") + 2), " (unmet)"), item.lvl_req := (item.lvl_req < 10) ? 0 . item.lvl_req : item.lvl_req
+		If V1InStr(A_LoopField, Lang_Trans("items_level"), 1) && !V1InStr(A_LoopField, Lang_Trans("items_ilevel"))
+			item.lvl_req := V1StrReplace(V1SubStr(A_LoopField, V1InStr(A_LoopField, ":") + 2), " (unmet)"), item.lvl_req := (item.lvl_req < 10) ? 0 . item.lvl_req : item.lvl_req
 
-		Loop, Parse, % "str,dex,int", `,
+		Loop Parse "str,dex,int", "`,"
 			If LLK_PatternMatch(loopfield, "", vars.lang["items_" A_LoopField])
-				item[A_LoopField] := StrReplace(StrReplace(SubStr(loopfield, InStr(loopfield, ":") + 2), " (augmented)"), " (unmet)")
+				item[A_LoopField] := V1StrReplace(V1StrReplace(V1SubStr(loopfield, V1InStr(loopfield, ":") + 2), " (augmented)"), " (unmet)")
 
 		If (item.itembase = Lang_Trans("items_merc_warrant"))
-			If InStr(A_LoopField, Lang_Trans("items_merc_build"))
-				item.name .= " (" SubStr(A_LoopField, InStr(A_LoopField, ":") + 2) ")"
-			Else If InStr(A_LoopField, Lang_Trans("items_merc_level"))
-				item.ilvl := SubStr(A_LoopField, InStr(A_LoopField, ":") + 2)
+			If V1InStr(A_LoopField, Lang_Trans("items_merc_build"))
+				item.name .= " (" V1SubStr(A_LoopField, V1InStr(A_LoopField, ":") + 2) ")"
+			Else If V1InStr(A_LoopField, Lang_Trans("items_merc_level"))
+				item.ilvl := V1SubStr(A_LoopField, V1InStr(A_LoopField, ":") + 2)
 
-		If InStr(A_LoopField, Lang_Trans("items_ilevel"))
-			item.ilvl := SubStr(A_LoopField, InStr(A_LoopField, ":") + 2)
+		If V1InStr(A_LoopField, Lang_Trans("items_ilevel"))
+			item.ilvl := V1SubStr(A_LoopField, V1InStr(A_LoopField, ":") + 2)
 
-		If InStr(A_LoopField, Lang_Trans("mods_cluster_passive"))
-			item.cluster_enchant := StrReplace(StrReplace(SubStr(A_LoopField, StrLen(Lang_Trans("mods_cluster_passive")) + 2), "+"), " (enchant)")
+		If V1InStr(A_LoopField, Lang_Trans("mods_cluster_passive"))
+			item.cluster_enchant := V1StrReplace(V1StrReplace(V1SubStr(A_LoopField, StrLen(Lang_Trans("mods_cluster_passive")) + 2), "+"), " (enchant)")
 
-		If !InStr("rings,belts,amulets", item.class) && LLK_PatternMatch(SubStr(A_LoopField, 0), "", ["R", "G", "B", "W", "A", "S"])
-			item.sockets := StrLen(StrReplace(StrReplace(SubStr(A_LoopField, InStr(A_LoopField, ":") + 2), " "), "-"))
+		If !V1InStr("rings,belts,amulets", item.class) && LLK_PatternMatch(V1SubStr(A_LoopField, 0), "", V1Array("R", "G", "B", "W", "A", "S"))
+			item.sockets := StrLen(V1StrReplace(V1StrReplace(V1SubStr(A_LoopField, V1InStr(A_LoopField, ":") + 2), " "), "-"))
 
-		If InStr(A_LoopField, Lang_Trans("items_maptier"))
-			item.tier := SubStr(A_LoopField, InStr(A_LoopField, ":") + 2)
+		If V1InStr(A_LoopField, Lang_Trans("items_maptier"))
+			item.tier := V1SubStr(A_LoopField, V1InStr(A_LoopField, ":") + 2)
 
-		If InStr(A_LoopField, Lang_Trans("items_stack"))
+		If V1InStr(A_LoopField, Lang_Trans("items_stack"))
 		{
-			stack := SubStr(A_LoopField, InStr(A_LoopField, ":") + 2), stack := SubStr(stack, 1, InStr(stack, "/") - 1), item.stack := ""
-			Loop, Parse, stack
+			stack := V1SubStr(A_LoopField, V1InStr(A_LoopField, ":") + 2), stack := V1SubStr(stack, 1, V1InStr(stack, "/") - 1), item.stack := ""
+			Loop Parse stack
 				If IsNumber(A_LoopField)
 					item.stack .= A_LoopField
 		}

@@ -1,53 +1,59 @@
-﻿#NoTrayIcon
-#NoEnv
+#NoTrayIcon
 #SingleInstance Force
-#Requires AutoHotkey >=1.1.36 <2
+#Requires AutoHotkey v2.0.34 64-bit
+#Include %A_ScriptDir%\..
+#Include data\V2Objects.ahk
+#Include data\V2Strings.ahk
+#Include data\V2Commands.ahk
+#Include data\V2Gui.ahk
+#Include data\V2Runtime.ahk
+SetWorkingDir(A_ScriptDir "\..")
 #Include data\JSON.ahk
 
-SetBatchLines, -1
-WinWait, % "Exile UI: OCR",, 2
+ErrorLevel := !WinWait("Exile UI: OCR", , 2)
 If ErrorLevel
-	ExitApp
-WinGetText, vars, % "Exile UI: OCR"
-If !InStr(vars, """client"":")
-	ExitApp
+	ExitApp()
+ErrorLevel := EUI_WindowText(&vars, "Exile UI: OCR")
+If !V1InStr(vars, "`"client`":")
+	ExitApp()
 
 comms := json.Load(Trim(vars, " `n`r`t"))
 If !comms.Count()
 {
 	StringSend("JSON error")
-	ExitApp
+	ExitApp()
 }
 
 scan_start := A_TickCount
-poe_client := comms.client, clip := comms.clip, blackbars := comms.blackbars, runeshaping := comms.runeshaping, english := (comms.language = "english"), debug := comms.debug
-If (usecase := comms.usecase)
-	%usecase% := 1
+poe_client := comms.client, clip := comms.clip, blackbars := comms.blackbars, v_runeshaping := comms.runeshaping, english := (comms.language = "english"), debug := comms.debug
+controller := high_tier := 0, text_all := ""
+v_runeshaping := v_runeshaping || (comms.usecase = "runeshaping")
 For index, val in comms.params
-	%val% := 1
+	If val = "controller"
+		controller := 1
 For index, val in clip
 	If !IsNumber(val)
 	{
 		StringSend("OCR failed")
-		ExitApp
+		ExitApp()
 	}
 
 If !(pToken := Gdip_Startup(1))
 {
-	MsgBox, 48, gdiplus error!, Gdiplus failed to start. Please ensure you have gdiplus on your system
-	ExitApp
+	MsgBox("Gdiplus failed to start. Please ensure you have gdiplus on your system", "gdiplus error!", 48)
+	ExitApp()
 }
-OnExit("Exit")
+OnExit(EUI_Exit)
 
 ScreenCap()
-If runeshaping
+If v_runeshaping
 	Runeshaping()
 Else Generic()
 
-ExitApp
+ExitApp()
 Return
 
-#Include %A_WorkingDir%\data\External Functions.ahk
+#Include data\External Functions.ahk
 
 Blank(var)
 {
@@ -55,7 +61,7 @@ Blank(var)
 		Return 1
 }
 
-Exit()
+EUI_Exit(*)
 {
 	global
 
@@ -68,18 +74,18 @@ Generic()
 
 	hbmBitmap := Gdip_CreateHBITMAPFromBitmap(pBitmap, 0), pIRandomAccessStream := HBitmapToRandomAccessStream(hbmBitmap), Gdip_DisposeImage(pBitmap)
 	text := ocr_uwp(pIRandomAccessStream, (english ? "en" : "FirstAvailable")), ObjRelease(pIRandomAccessStream)
-	StringUpper, text, text
+	text := StrUpper(text)
 
 	If !Blank(debug) && GetKeyState(debug, "P")
 	{
-		Gui, test: New, -DPIScale +LastFound +AlwaysOnTop +ToolWindow, OCR debug
-		Gui, test: Margin, 5, 5
-		Gui, test: Font, s14
-		Gui, test: Add, Pic, % "Section w" wCap " h" hCap, % "HBitmap:*" hbmBitmap
-		Gui, test: Add, Text, ys, % text
-		Gui, test: Add, Text, xs, % "scan time: " A_TickCount - scan_start " ms"
-		Gui, test: Show
-		WinWaitClose, OCR debug
+		LLKGui.New("test", "-DPIScale +LastFound +AlwaysOnTop +ToolWindow", "OCR debug")
+		LLKGui.Margin("test", 5, 5)
+		LLKGui.Font("test", "s14")
+		LLKGui.Add("test", "Pic", "Section w" wCap " h" hCap, "HBitmap:*" hbmBitmap)
+		LLKGui.Add("test", "Text", "ys", text)
+		LLKGui.Add("test", "Text", "xs", "scan time: " A_TickCount - scan_start " ms")
+		LLKGui.Show("test")
+		ErrorLevel := !WinWaitClose("OCR debug")
 	}
 	Else StringSend(text ? "OCR successful:`n" text : "OCR failed")
 	DeleteObject(hbmBitmap)
@@ -89,7 +95,7 @@ Runeshaping()
 {
 	global
 
-	yLast := 0, HBMs := [], aText := []
+	yLast := 0, HBMs := V1Array(), aText := V1Array()
 
 	;pEffect := Gdip_CreateEffect(5, 0, 25), Gdip_BitmapApplyEffect(pBitmap, pEffect), Gdip_DisposeEffect(pEffect)
 	;pEffect := Gdip_CreateEffect(2, 0, 100), Gdip_BitmapApplyEffect(pBitmap, pEffect), Gdip_DisposeEffect(pEffect)
@@ -97,7 +103,7 @@ Runeshaping()
 	{
 		If controller
 			high_tier := 1
-		hClip := Round(poe_client.2 * (high_tier ? 3/40 : 2/45)) * 2
+		hClip := V1Round(poe_client.2 * (high_tier ? 3/40 : 2/45)) * 2
 		If (yLast + hClip >= clip.4 * 2)
 			Break
 
@@ -110,8 +116,8 @@ Runeshaping()
 			hbmBitmap_clone1 := Gdip_CreateHBITMAPFromBitmap(pBitmap_clone1, 0), Gdip_DisposeImage(pBitmap_clone1)
 		}
 		pIRandomAccessStream := HBitmapToRandomAccessStream(high_tier ? hbmBitmap_clone : hbmBitmap_clone1), text := ocr_uwp(pIRandomAccessStream, (english ? "en" : "FirstAvailable")), ObjRelease(pIRandomAccessStream)
-		text := Trim(text, "`n`t* "), text := ((check := InStr(text, "`n",, 0)) ? SubStr(text, check + 1) : text)
-		StringUpper, text, text
+		text := Trim(text, "`n`t* "), text := ((check := V1InStr(text, "`n",, 0)) ? V1SubStr(text, check + 1) : text)
+		text := StrUpper(text)
 
 		If (StrLen(text) <= 5)
 		{
@@ -119,7 +125,7 @@ Runeshaping()
 				high_tier := 1
 			Else
 			{
-				high_tier := "", yLast += Round(poe_client.2 * (2/45)) * 2
+				high_tier := "", yLast += V1Round(poe_client.2 * (2/45)) * 2
 				DeleteObject(hbmBitmap_clone)
 				Break
 			}
@@ -130,23 +136,23 @@ Runeshaping()
 	}
 
 	Gdip_DisposeImage(pBitmap)
-	StringUpper, text_all, text_all
+	text_all := StrUpper(text_all)
 	If !Blank(debug) && GetKeyState(debug, "P") && text_all
 	{
-		WinGetPos, xWin, yWin, wWin, hWin, ahk_class POEWindowClass
-		Gui, test: New, -DPIScale +LastFound +AlwaysOnTop +ToolWindow, OCR debug
-		Gui, test: Margin, 5, 5
-		Gui, test: Font, s14
-		Gui, test: Add, Text, % "Hidden HWNDhwnd", bla
-		ControlGetPos,,,, hControl,, ahk_id %hwnd%
+		EUI_Position(WinGetPos, &xWin, &yWin, &wWin, &hWin, "ahk_class POEWindowClass")
+		LLKGui.New("test", "-DPIScale +LastFound +AlwaysOnTop +ToolWindow", "OCR debug")
+		LLKGui.Margin("test", 5, 5)
+		LLKGui.Font("test", "s14")
+		hwnd := LLKGui.Add("test", "Text", "Hidden ", "bla")
+		EUI_Position(ControlGetPos, , , , &hControl, hwnd)
 		For index, hbm in HBMs
 		{
-			Gui, test: Add, Pic, % "Section " (index = 1 ? "xp yp" : "xs") " w" wCap " h" poe_client.2 * (InStr(aText[index], "[") ? 3/80 : 2/45), % "HBitmap:*" hbm
-			Gui, test: Add, Text, % "ys yp+" (poe_client.2 * (InStr(aText[index], "[") ? 3/80 : 2/45))//2 - hControl//2, % aText[index]
+			LLKGui.Add("test", "Pic", "Section " (index = 1 ? "xp yp" : "xs") " w" wCap " h" poe_client.2 * (V1InStr(aText[index], "[") ? 3/80 : 2/45), "HBitmap:*" hbm)
+			LLKGui.Add("test", "Text", "ys yp+" (poe_client.2 * (V1InStr(aText[index], "[") ? 3/80 : 2/45))//2 - hControl//2, aText[index])
 		}
-		Gui, test: Add, Text, % "Section xs", % "scan time: " A_TickCount - scan_start " ms"
-		Gui, test: Show, % "NA x" xWin + Round(poe_client.2//2 * 1.1) " y" yWin
-		WinWaitClose, OCR debug
+		LLKGui.Add("test", "Text", "Section xs", "scan time: " A_TickCount - scan_start " ms")
+		LLKGui.Show("test", "NA x" xWin + V1Round(poe_client.2//2 * 1.1) " y" yWin)
+		ErrorLevel := !WinWaitClose("OCR debug")
 	}
 	Else StringSend(text_all ? "OCR successful:`n" text_all : "OCR failed")
 
@@ -164,22 +170,21 @@ ScreenCap()
 	pBitmap_cropped := Gdip_CloneBitmapArea(pBitmap, clip.1, clip.2, clip.3, clip.4,, 1)
 	Gdip_DisposeBitmap(pBitmap), pBitmap := pBitmap_cropped
 
-	Gdip_GetImageDimensions(pBitmap, wCap, hCap)
+	Gdip_GetImageDimensions(pBitmap, &wCap, &hCap)
 	pBitmap_resized := Gdip_ResizeBitmap(pBitmap, wCap*2, hCap*2, 1, 7, 1), Gdip_DisposeImage(pBitmap), pBitmap := pBitmap_resized
 
 	For index, val in comms.effects
 		pEffect := Gdip_CreateEffect(val.1, val.2, val.3, val.4), Gdip_BitmapApplyEffect(pBitmap, pEffect), Gdip_DisposeEffect(pEffect)
 }
 
-StringSend(ByRef string) ;based on example #4 on https://www.autohotkey.com/docs/v1/lib/OnMessage.htm
+StringSend(v_string) ;based on example #4 on https://www.autohotkey.com/docs/v1/lib/OnMessage.htm
 {
-	local
 	global vars
 
-	VarSetCapacity(CopyDataStruct, 3*A_PtrSize, 0)
-	SizeInBytes := (StrLen(string) + 1) * (A_IsUnicode ? 2 : 1)
-	NumPut(SizeInBytes, CopyDataStruct, A_PtrSize)
-	NumPut(&string, CopyDataStruct, 2*A_PtrSize)
-	SendMessage, 0x004A, 0, &CopyDataStruct,, % "Exile UI: OCR"
+	CopyDataStruct := Buffer(3*A_PtrSize, 0)
+	SizeInBytes := (StrLen(v_string) + 1) * (true ? 2 : 1)
+	NumPut("UInt", SizeInBytes, CopyDataStruct, A_PtrSize)
+	NumPut("Ptr", StrPtr(v_string), CopyDataStruct, 2*A_PtrSize)
+	ErrorLevel := EUI_SendMessage(0x004A, 0, CopyDataStruct.Ptr, , "Exile UI: OCR")
 	Return (ErrorLevel = "FAIL" ? 0 : ErrorLevel)
 }

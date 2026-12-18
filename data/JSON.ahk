@@ -1,408 +1,197 @@
-/**
- * Lib: JSON.ahk
- *     JSON lib for AutoHotkey.
- * Version:
- *     v2.1.3 [updated 04/18/2016 (MM/DD/YYYY)]
- * License:
- *     WTFPL [http://wtfpl.net/]
- * Requirements:
- *     Latest version of AutoHotkey (v1.1+ or v2.0-a+)
- * Installation:
- *     Use #Include JSON.ahk or copy into a function library folder and then
- *     use #Include <JSON>
- * Links:
- *     GitHub:     - https://github.com/cocobelgica/AutoHotkey-JSON
- *     Forum Topic - http://goo.gl/r0zI8t
- *     Email:      - cocobelgica <at> gmail <dot> com
- */
+; AutoHotkey v2 implementation of the JSON.Load and JSON.Dump interface used
+; by Exile UI. Original library by cocobelgica, v2.1.3 (WTFPL).
+; https://github.com/cocobelgica/AutoHotkey-JSON
+; As in the original, true/false load as 1/0 and null loads as "".
+class JSON {
+	static Undefined := {}
+	static True := {}
+	static False := {}
 
-
-/**
- * Class: JSON
- *     The JSON object contains methods for parsing JSON and converting values
- *     to JSON. Callable - NO; Instantiable - YES; Subclassable - YES;
- *     Nestable(via #Include) - NO.
- * Methods:
- *     Load() - see relevant documentation before method definition header
- *     Dump() - see relevant documentation before method definition header
- */
-class JSON
-{
-	/**
-	 * Method: Load
-	 *     Parses a JSON string into an AHK value
-	 * Syntax:
-	 *     value := JSON.Load( text [, reviver ] )
-	 * Parameter(s):
-	 *     value      [retval] - parsed value
-	 *     text    [in, ByRef] - JSON formatted string
-	 *     reviver   [in, opt] - function object, similar to JavaScript's
-	 *                           JSON.parse() 'reviver' parameter
-	 */
-	class Load extends JSON.Functor
-	{
-		Call(self, ByRef text, reviver:="")
-		{
-			this.rev := IsObject(reviver) ? reviver : false
-		; Object keys(and array indices) are temporarily stored in arrays so that
-		; we can enumerate them in the order they appear in the document/text instead
-		; of alphabetically. Skip if no reviver function is specified.
-			this.keys := this.rev ? {} : false
-
-			static quot := Chr(34), bashq := "\" . quot
-			     , json_value := quot . "{[01234567890-tfn"
-			     , json_value_or_array_closing := quot . "{[]01234567890-tfn"
-			     , object_key_or_object_closing := quot . "}"
-
-			key := ""
-			is_key := false
-			root := {}
-			stack := [root]
-			next := json_value
-			pos := 0
-
-			while ((ch := SubStr(text, ++pos, 1)) != "") {
-				if InStr(" `t`r`n", ch)
-					continue
-				if !InStr(next, ch, 1)
-					this.ParseError(next, text, pos)
-
-				holder := stack[1]
-				is_array := holder.IsArray
-
-				if InStr(",:", ch) {
-					next := (is_key := !is_array && ch == ",") ? quot : json_value
-
-				} else if InStr("}]", ch) {
-					ObjRemoveAt(stack, 1)
-					next := stack[1]==root ? "" : stack[1].IsArray ? ",]" : ",}"
-
-				} else {
-					if InStr("{[", ch) {
-					; Check if Array() is overridden and if its return value has
-					; the 'IsArray' property. If so, Array() will be called normally,
-					; otherwise, use a custom base object for arrays
-						static json_array := Func("Array").IsBuiltIn || ![].IsArray ? {IsArray: true} : 0
-
-					; sacrifice readability for minor(actually negligible) performance gain
-						(ch == "{")
-							? ( is_key := true
-							  , value := {}
-							  , next := object_key_or_object_closing )
-						; ch == "["
-							: ( value := json_array ? new json_array : []
-							  , next := json_value_or_array_closing )
-
-						ObjInsertAt(stack, 1, value)
-
-						if (this.keys)
-							this.keys[value] := []
-
-					} else {
-						if (ch == quot) {
-							i := pos
-							while (i := InStr(text, quot,, i+1)) {
-								value := StrReplace(SubStr(text, pos+1, i-pos-1), "\\", "\u005c")
-
-								static tail := A_AhkVersion<"2" ? 0 : -1
-								if (SubStr(value, tail) != "\")
-									break
-							}
-
-							if (!i)
-								this.ParseError("'", text, pos)
-
-							  value := StrReplace(value,  "\/",  "/")
-							, value := StrReplace(value, bashq, quot)
-							, value := StrReplace(value,  "\b", "`b")
-							, value := StrReplace(value,  "\f", "`f")
-							, value := StrReplace(value,  "\n", "`n")
-							, value := StrReplace(value,  "\r", "`r")
-							, value := StrReplace(value,  "\t", "`t")
-
-							pos := i ; update pos
-
-							i := 0
-							while (i := InStr(value, "\",, i+1)) {
-								if !(SubStr(value, i+1, 1) == "u")
-									this.ParseError("\", text, pos - StrLen(SubStr(value, i+1)))
-
-								uffff := Abs("0x" . SubStr(value, i+2, 4))
-								if (A_IsUnicode || uffff < 0x100)
-									value := SubStr(value, 1, i-1) . Chr(uffff) . SubStr(value, i+6)
-							}
-
-							if (is_key) {
-								key := value, next := ":"
-								continue
-							}
-
-						} else {
-							value := SubStr(text, pos, i := RegExMatch(text, "[\]\},\s]|$",, pos)-pos)
-
-							static number := "number", integer :="integer"
-							if value is %number%
-							{
-								if value is %integer%
-									value += 0
-							}
-							else if (value == "true" || value == "false")
-								value := %value% + 0
-							else if (value == "null")
-								value := ""
-							else
-							; we can do more here to pinpoint the actual culprit
-							; but that's just too much extra work.
-								this.ParseError(next, text, pos, i)
-
-							pos += i-1
-						}
-
-						next := holder==root ? "" : is_array ? ",]" : ",}"
-					} ; If InStr("{[", ch) { ... } else
-
-					is_array? key := ObjPush(holder, value) : holder[key] := value
-
-					if (this.keys && this.keys.HasKey(holder))
-						this.keys[holder].Push(key)
-				}
-
-			} ; while ( ... )
-
-			return this.rev ? this.Walk(root, "") : root[""]
-		}
-
-		ParseError(expect, ByRef text, pos, len:=1)
-		{
-			static quot := Chr(34), qurly := quot . "}"
-
-			line := StrSplit(SubStr(text, 1, pos), "`n", "`r").Length()
-			col := pos - InStr(text, "`n",, -(StrLen(text)-pos+1))
-			msg := Format("{1}`n`nLine:`t{2}`nCol:`t{3}`nChar:`t{4}"
-			,     (expect == "")     ? "Extra data"
-			    : (expect == "'")    ? "Unterminated string starting at"
-			    : (expect == "\")    ? "Invalid \escape"
-			    : (expect == ":")    ? "Expecting ':' delimiter"
-			    : (expect == quot)   ? "Expecting object key enclosed in double quotes"
-			    : (expect == qurly)  ? "Expecting object key enclosed in double quotes or object closing '}'"
-			    : (expect == ",}")   ? "Expecting ',' delimiter or object closing '}'"
-			    : (expect == ",]")   ? "Expecting ',' delimiter or array closing ']'"
-			    : InStr(expect, "]") ? "Expecting JSON value or array closing ']'"
-			    :                      "Expecting JSON value(string, number, true, false, null, object or array)"
-			, line, col, pos)
-
-			static offset := A_AhkVersion<"2" ? -3 : -4
-			throw Exception(msg, offset, SubStr(text, pos, len))
-		}
-
-		Walk(holder, key)
-		{
-			value := holder[key]
-			if IsObject(value) {
-				for i, k in this.keys[value] {
-					; check if ObjHasKey(value, k) ??
-					v := this.Walk(value, k)
-					if (v != JSON.Undefined)
-						value[k] := v
-					else
-						ObjDelete(value, k)
-				}
-			}
-
-			return this.rev.Call(holder, key, value)
-		}
+	static Load(text, reviver := "") {
+		pos := 1
+		; Optional INI records such as stash bookmarks may be absent.
+		if this.NextChar(&text, &pos) == ""
+			return ""
+		value := this.ReadValue(&text, &pos, 0)
+		if this.NextChar(&text, &pos) != ""
+			this.Invalid(&text, pos, "Unexpected trailing data")
+		return IsObject(reviver) ? this.Walk(V1Map("", value), "", reviver) : value
 	}
 
-	/**
-	 * Method: Dump
-	 *     Converts an AHK value into a JSON string
-	 * Syntax:
-	 *     str := JSON.Dump( value [, replacer, space ] )
-	 * Parameter(s):
-	 *     str        [retval] - JSON representation of an AHK value
-	 *     value          [in] - any value(object, string, number)
-	 *     replacer  [in, opt] - function object, similar to JavaScript's
-	 *                           JSON.stringify() 'replacer' parameter
-	 *     space     [in, opt] - similar to JavaScript's JSON.stringify()
-	 *                           'space' parameter
-	 */
-	class Dump extends JSON.Functor
-	{
-		Call(self, value, replacer:="", space:="")
-		{
-			this.rep := IsObject(replacer) ? replacer : ""
-
-			this.gap := ""
-			if (space) {
-				static integer := "integer"
-				if space is %integer%
-					Loop, % ((n := Abs(space))>10 ? 10 : n)
-						this.gap .= " "
+	static Walk(holder, key, reviver) {
+		value := holder[key]
+		if value is V1Map {
+			for k in value.Clone() {
+				result := this.Walk(value, k, reviver)
+				if result == this.Undefined
+					value.Delete(k)
 				else
-					this.gap := SubStr(space, 1, 10)
-
-				this.indent := "`n"
+					value[k] := result
 			}
-
-			return this.Str({"": value}, "")
 		}
+		return reviver.Call(holder, key, value)
+	}
 
-		Str(holder, key)
-		{
-			value := holder[key]
+	static Invalid(&text, pos, message) {
+		line := StrSplit(SubStr(text, 1, pos - 1), "`n")
+		throw ValueError(message " at line " line.Length ", column " (StrLen(line[-1]) + 1), -1, SubStr(text, pos, 32))
+	}
 
-			if (this.rep)
-				value := this.rep.Call(holder, key, ObjHasKey(holder, key) ? value : JSON.Undefined)
+	static NextChar(&text, &pos) {
+		while (ch := SubStr(text, pos, 1)) != "" && InStr(" `t`r`n", ch, true)
+			pos++
+		return ch
+	}
 
-			if (&value == &JSON.True) {
-				return "true"
-			} else if (&value == &JSON.False) {
-				return "false"
-			} else if IsObject(value) {
-			; Check object type, skip serialization for other object types such as
-			; ComObject, Func, BoundFunc, FileObject, RegExMatchObject, Property, etc.
-				static type := A_AhkVersion<"2" ? "" : Func("Type")
-				if (type ? type.Call(value) == "Object" : ObjGetCapacity(value) != "") {
-					if (this.gap) {
-						stepback := this.indent
-						this.indent .= this.gap
-					}
-
-					is_array := value.IsArray
-				; Array() is not overridden, rollback to old method of
-				; identifying array-like objects. Due to the use of a for-loop
-				; sparse arrays such as '[1,,3]' are detected as objects({}). 
-					if (!is_array) {
-						for i in value
-							is_array := i == A_Index
-						until !is_array
-					}
-
-					str := ""
-					if (is_array) {
-						Loop, % value.Length() {
-							if (this.gap)
-								str .= this.indent
-
-							v := this.Str(value, A_Index)
-							str .= (v != "") ? v . "," : "null,"
-						}
-					} else {
-						colon := this.gap ? ": " : ":"
-						for k in value {
-							v := this.Str(value, k)
-							if (v != "") {
-								if (this.gap)
-									str .= this.indent
-
-								str .= this.Quote(k) . colon . v . ","
-							}
-						}
-					}
-
-					if (str != "") {
-						str := RTrim(str, ",")
-						if (this.gap)
-							str .= stepback
-					}
-
-					if (this.gap)
-						this.indent := stepback
-
-					return is_array ? "[" . str . "]" : "{" . str . "}"
+	static ReadValue(&text, &pos, depth) {
+		local key
+		if depth > 256
+			this.Invalid(&text, pos, "JSON nesting too deep")
+		ch := this.NextChar(&text, &pos)
+		if ch == '"'
+			return this.ReadString(&text, &pos)
+		if ch == "{" || ch == "[" {
+			list := ch == "[", closing := list ? "]" : "}"
+			result := list ? V1Array() : V1Map()
+			pos++
+			if this.NextChar(&text, &pos) == closing {
+				pos++
+				return result
+			}
+			loop {
+				if list
+					result.Push(this.ReadValue(&text, &pos, depth + 1))
+				else {
+					if this.NextChar(&text, &pos) != '"'
+						this.Invalid(&text, pos, "Expected quoted key")
+					key := this.ReadString(&text, &pos)
+					if this.NextChar(&text, &pos) != ":"
+						this.Invalid(&text, pos, "Expected colon")
+					pos++
+					result[key] := this.ReadValue(&text, &pos, depth + 1)
 				}
-
-			} else ; is_number ? value : "value"
-				return ObjGetCapacity([value], 1)=="" ? value : this.Quote(value)
-		}
-
-		Quote(string)
-		{
-			static quot := Chr(34), bashq := "\" . quot
-
-			if (string != "") {
-				  string := StrReplace(string,  "\",  "\\")
-				; , string := StrReplace(string,  "/",  "\/") ; optional in ECMAScript
-				, string := StrReplace(string, quot, bashq)
-				, string := StrReplace(string, "`b",  "\b")
-				, string := StrReplace(string, "`f",  "\f")
-				, string := StrReplace(string, "`n",  "\n")
-				, string := StrReplace(string, "`r",  "\r")
-				, string := StrReplace(string, "`t",  "\t")
-
-				static rx_escapable := A_AhkVersion<"2" ? "O)[^\x20-\x7e]" : "[^\x20-\x7e]"
-				while RegExMatch(string, rx_escapable, m)
-					string := StrReplace(string, m.Value, Format("\u{1:04x}", Ord(m.Value)))
+				ch := this.NextChar(&text, &pos)
+				if ch == closing {
+					pos++
+					return result
+				}
+				if ch != ","
+					this.Invalid(&text, pos, "Expected comma or " closing)
+				pos++
 			}
-
-			return quot . string . quot
+		}
+		if !RegExMatch(text, "\G(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)", &token, pos)
+			this.Invalid(&text, pos, "Expected JSON value")
+		pos += token.Len
+		switch token[0] {
+			case "true":  return true
+			case "false": return false
+			case "null":  return ""
+			default:      return Number(token[0])
 		}
 	}
 
-	/**
-	 * Property: Undefined
-	 *     Proxy for 'undefined' type
-	 * Syntax:
-	 *     undefined := JSON.Undefined
-	 * Remarks:
-	 *     For use with reviver and replacer functions since AutoHotkey does not
-	 *     have an 'undefined' type. Returning blank("") or 0 won't work since these
-	 *     can't be distnguished from actual JSON values. This leaves us with objects.
-	 *     Replacer() - the caller may return a non-serializable AHK objects such as
-	 *     ComObject, Func, BoundFunc, FileObject, RegExMatchObject, and Property to
-	 *     mimic the behavior of returning 'undefined' in JavaScript but for the sake
-	 *     of code readability and convenience, it's better to do 'return JSON.Undefined'.
-	 *     Internally, the property returns a ComObject with the variant type of VT_EMPTY.
-	 */
-	Undefined[]
-	{
-		get {
-			static empty := {}, vt_empty := ComObject(0, &empty, 1)
-			return vt_empty
+	static ReadString(&text, &pos) {
+		static escapes := Map('"', '"', "\", "\", "/", "/", "b", "`b", "f", "`f", "n", "`n", "r", "`r", "t", "`t")
+		start := ++pos, out := ""
+		loop {
+			endPos := RegExMatch(text, '["\\\x00-\x1F]',, pos)
+			if !endPos
+				this.Invalid(&text, start - 1, "Unterminated string")
+			out .= SubStr(text, pos, endPos - pos)
+			ch := SubStr(text, endPos, 1), pos := endPos + 1
+			if ch == '"'
+				return out
+			if ch != "\"
+				this.Invalid(&text, endPos, "Unescaped control character")
+			escape := SubStr(text, pos++, 1)
+			if escapes.Has(escape)
+				out .= escapes[escape]
+			else if escape == "u" && RegExMatch(text, "\G[0-9a-fA-F]{4}",, pos) {
+				code := Integer("0x" SubStr(text, pos, 4)), pos += 4
+				if code >= 0xD800 && code <= 0xDBFF && RegExMatch(text, "\G\\u[dD][c-fC-F][0-9a-fA-F]{2}",, pos) {
+					low := Integer("0x" SubStr(text, pos + 2, 4)), pos += 6
+					code := 0x10000 + (code - 0xD800) * 1024 + low - 0xDC00
+				}
+				out .= Chr(code)
+			} else
+				this.Invalid(&text, endPos, "Invalid string escape")
 		}
 	}
 
-	/**
-	 * Property: True
-	 *     Proxy for 'true' type
-	 * Syntax:
-	 *     true := JSON.True
-	 * Remarks:
-	 *     For use with JSON.Dump since AutoHotkey does not have real boolean types.
-	 *     Using True/1 won't work since it can't be distinguished from the
-	 *     integer value 1. When JSON.True is used, JSON.Dump will generate the
-	 *     bare text 'true' instead of the integer 1 or the string "true".
-	 */
-	class True
-	{
+	static Dump(value, replacer := "", space := "") {
+		gap := IsInteger(space) ? SubStr("          ", 1, Min(10, Abs(space))) : SubStr(space, 1, 10)
+		return this.Encode(V1Map("", value), "", replacer, gap, "", 0)
 	}
 
-	/**
-	 * Property: False
-	 *     Proxy for 'false' type
-	 * Syntax:
-	 *     false := JSON.False
-	 * Remarks:
-	 *     For use with JSON.Dump since AutoHotkey does not have real boolean types.
-	 *     Using False/0 won't work since it can't be distinguished from the
-	 *     integer value 0. When JSON.False is used, JSON.Dump will generate the
-	 *     bare text 'false' instead of the integer 0 or the string "false".
-	 */
-	class False
-	{
-	}
-
-	class Functor
-	{
-		__Call(method, ByRef arg, args*)
-		{
-		; When casting to Call(), use a new instance of the "function object"
-		; so as to avoid directly storing the properties(used across sub-methods)
-		; into the "function object" itself.
-			if IsObject(method)
-				return (new this).Call(method, arg, args*)
-			else if (method == "")
-				return (new this).Call(arg, args*)
+	static Encode(holder, key, replacer, gap, indent, depth) {
+		if depth > 256
+			throw ValueError("JSON nesting too deep or circular reference")
+		value := holder[key]
+		if IsObject(replacer)
+			value := replacer.Call(holder, key, value)
+		if !IsObject(value)
+			return value is Number ? String(value) : this.Quote(value)
+		if value == this.True
+			return "true"
+		if value == this.False
+			return "false"
+		if value == this.Undefined
+			return ""
+		if value is Array
+			value := V1Array(value*)
+		else if Type(value) == "Object" {
+			props := V1Map()
+			for name, prop in value.OwnProps()
+				props[name] := prop
+			value := props
 		}
+		if !(value is V1Map || value is Map)
+			return ""
+		; Only consecutive, one-based keys form a JSON array. Do not drop named
+		; properties mixed with array indices, or turn an empty object into [].
+		list := value is V1Map && (value.Count() ? value.MinIndex() == 1 && value.MaxIndex() == value.Count() : value is V1Array)
+		if list
+			for k in value
+				if k != A_Index {
+					list := false
+					break
+				}
+		padding := indent gap, line := gap != "" ? "`n" padding : "", body := ""
+		for k in value {
+			part := this.Encode(value, k, replacer, gap, padding, depth + 1)
+			if part == "" && !list
+				continue
+			body .= (body == "" ? "" : ",") line
+			if !list
+				body .= this.Quote(k) (gap != "" ? ": " : ":")
+			body .= part == "" ? "null" : part
+		}
+		if body != "" && gap != ""
+			body .= "`n" indent
+		return list ? "[" body "]" : "{" body "}"
+	}
+
+	static Quote(s) {
+		s := StrReplace(s, "\", "\\")
+		s := StrReplace(s, '"', '\"')
+		s := StrReplace(s, "`b", "\b")
+		s := StrReplace(s, "`f", "\f")
+		s := StrReplace(s, "`n", "\n")
+		s := StrReplace(s, "`r", "\r")
+		s := StrReplace(s, "`t", "\t")
+		; Keep JSON sent through legacy INI files and interprocess messages ASCII.
+		start := 1, out := '"'
+		while pos := RegExMatch(s, "[^\x20-\x7e]", &m, start) {
+			out .= SubStr(s, start, pos - start)
+			cp := Ord(m[0])
+			if cp > 0xFFFF {
+				cp -= 0x10000
+				out .= Format("\u{:04x}\u{:04x}", 0xD800 + (cp >> 10), 0xDC00 + (cp & 1023))
+			} else
+				out .= Format("\u{:04x}", cp)
+			start := pos + m.Len
+		}
+		return out SubStr(s, start) '"'
 	}
 }
