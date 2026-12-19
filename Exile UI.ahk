@@ -1,5 +1,7 @@
 #SingleInstance Force
 #Requires AutoHotkey v2.0.34 64-bit
+; Static #HotIf expressions can run on a desktop click before a client exists.
+Suspend(true)
 #Include %A_ScriptDir%
 #Include data\V2Objects.ahk
 #Include data\V2Strings.ahk
@@ -16,20 +18,19 @@
 ListLines(false)
 SetWorkingDir(A_ScriptDir)
 DllCall("SetThreadDpiAwarenessContext", "ptr", -3, "ptr")
-OnMessage(0x0204, RightClick)
-OnMessage(0x004A, StringReceive)
 SetKeyDelay(100)
 CoordMode("Mouse", "Screen")
 CoordMode("Pixel", "Screen")
 CoordMode("ToolTip", "Screen")
 SendMode("Input")
 SetTitleMatchMode(2)
-OnExit(EUI_Exit)
-A_IconTip := "Exile UI - AutoHotkey " A_AhkVersion
+A_IconTip := "Exile UI - Waiting for Path of Exile"
 TraySetIcon("img\GUI\tray.ico")
 
 win_not_exist := moved := 0
+settings := V1Map()
 vars := V1Map("general", V1Map("runcheck", A_TickCount), "logging", FileExist("data\log.txt"), "MainThread", 1, "news", V1Map(), "update", V1Array(0)), LLK_Log("waiting for valid game-clients...")
+OnExit(EUI_Exit)
 timeout := V1Array(LLK_IniRead("ini\config.ini", "settings", "kill script", 1), LLK_IniRead("ini\config.ini", "settings", "kill-timeout", 1))
 While !WinExist("ahk_class POEWindowClass") && !WinExist("ahk_exe GeForceNOW.exe") ;wait for game-client window
 {
@@ -62,6 +63,8 @@ If FileExist("add-ons")
 }
 
 Init_vars()
+OnMessage(0x0204, RightClick)
+OnMessage(0x004A, StringReceive)
 Startup()
 Init_screenchecks(), LLK_Log("initialized screenchecks settings")
 Init_general(), LLK_Log("initialized general settings")
@@ -97,6 +100,8 @@ SetTimer(EUI_Tick, 1000)
 SetTimer(Loop_main, 50)
 
 vars.system.timeout := 0
+A_IconTip := "Exile UI - AutoHotkey " A_AhkVersion
+Suspend(false)
 LLK_Log("waiting for focus on client-window...")
 If !settings.general.dev
 	ErrorLevel := !WinWaitActive("ahk_group poe_window")
@@ -632,7 +637,6 @@ Init_vars()
 	alt_font := version := ""
 	db := V1Map()
 
-	settings := V1Map()
 	settings.features := V1Map()
 	settings.geforce := V1Map()
 

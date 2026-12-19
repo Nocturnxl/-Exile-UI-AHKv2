@@ -53,11 +53,23 @@ SetWorkingDir(A_ScriptDir)
 DllCall("SetThreadDpiAwarenessContext", "ptr", -3, "ptr")
 FixtureWindow := Gui("-Caption +ToolWindow -DPIScale +E0x20", "@TITLE@")
 WinSetTransparent(0, FixtureWindow.Hwnd)
-FixtureWindow.Show("NA x0 y0 w1280 h720")
+if !@DELAYED@
+    FixtureWindow.Show("NA x0 y0 w1280 h720")
 FixtureClipboard := ""
 #HotIf false
 '''
+WAIT_CHECKS = r'''
+    ; Evaluate the real Sanctum left-click criterion without sending mouse input.
+    if @SANCTUM_CLICK@
+        throw Error("Sanctum hotkey active without a game client")
+    if !A_IsSuspended
+        throw Error("Hotkeys enabled while waiting for a client")
+    FixtureWindow.Show("NA x0 y0 w1280 h720")
+    FileAppend("PASS: client wait and Sanctum click check" Chr(10), "*")
+'''
 CHECKS = r'''
+if A_IsSuspended || !!win_not_exist != @DELAYED@
+    throw Error("Unexpected client wait or hotkey state after startup")
 FileAppend("STARTUP finished. Client " vars.client.w "x" vars.client.h ", area '" vars.log.areaID "', level '" vars.log.arealevel "', sections " vars.settings.sections.Count() Chr(10), "*")
 if vars.hwnd.poe_client != FixtureWindow.Hwnd || vars.client.w != 1280 || vars.client.h != 720
     throw Error("Unexpected client")
@@ -67,7 +79,6 @@ if !vars.settings.sections.Count() || vars.general.MultiThreading
     throw Error("Unexpected startup settings")
 if @CHECK_LOG@ && (vars.log.areaID != "@AREA@" || vars.log.arealevel != 3)
     throw Error("Fixture log was not parsed correctly")
-vars.system.timeout := 0
 EUI_Tick()
 ; The fast timer does most of its work on even ticks.
 Loop 10
@@ -96,7 +107,7 @@ ExitApp(0)
 '''
 
 
-def prepare(base, exe, version, no_log, all_tabs):
+def prepare(base, exe, version, no_log, all_tabs, delayed_client=False):
     game2 = int(version == 2)
     suffix = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ") for _ in range(12))
     title = "ExileOfflineSmoke" + suffix + (" 2" if game2 else "")
@@ -124,8 +135,15 @@ def prepare(base, exe, version, no_log, all_tabs):
             "disable multi-threading=1\nupdate auto-check=0\nupdate notification=0\n"
             "kill script=1\nkill-timeout=1\nenable browser features=0\nanimations=0\n"
             "[versions]\nini=16402\n", encoding="utf-16")
-    prelude = PRELUDE.replace("@TITLE@", title)
+    prelude = PRELUDE.replace("@TITLE@", title).replace("@DELAYED@", str(int(delayed_client)))
+    if delayed_client:
+        bindings = (source / "modules/hotkeys.ahk").read_text(encoding="utf-8-sig")
+        criterion = re.search(r"(?im)^#HotIf (.+)\n\*LButton::Sanctum_Mark\(", bindings)
+        if not criterion:
+            raise RuntimeError("Could not locate the Sanctum left-click criterion")
+        wait_checks = WAIT_CHECKS.replace("@SANCTUM_CLICK@", criterion[1])
     checks = CHECKS.replace("@GAME2@", str(game2)).replace("@GAME@", str(version))
+    checks = checks.replace("@DELAYED@", str(int(delayed_client)))
     checks = checks.replace("@CHECK_LOG@", str(int(not no_log))).replace("@AREA@", area)
     checks = checks.replace("@NEXT@", "g1_4" if game2 else "1_1_4")
     checks = checks.replace("@ALL_TABS@", str(int(all_tabs)))
@@ -165,7 +183,11 @@ def prepare(base, exe, version, no_log, all_tabs):
             text = text.replace('win.Show(opts)', 'WinSetTransparent(0, win.Hwnd), win.Show("NA " opts)')
         elif file.name == MAIN:
             text = re.sub(r"(?im)^#(?:SingleInstance|UseHook|Hotstring)\b.*$", "", text)
-            text, count = re.subn(r'(?im)^Settings_menu\("init"\).*$', lambda m: m[0] + checks, text)
+            if delayed_client:
+                text, count = re.subn(r'(?im)^\s*win_not_exist := 1$', lambda m: m[0] + wait_checks, text)
+                if count != 1:
+                    raise RuntimeError("Could not locate the client wait loop")
+            text, count = re.subn(r'(?im)^LLK_Log\("waiting for focus on client-window.*$', lambda m: m[0] + checks, text)
             if count != 1 or title not in text or "#Requires AutoHotkey v2" not in text:
                 raise RuntimeError("Unable to isolate the startup sequence")
             text = prelude + text
@@ -176,7 +198,8 @@ def prepare(base, exe, version, no_log, all_tabs):
 def run(options, game):
     with TemporaryDirectory(prefix="exile-ui-offline-") as path:
         base = Path(path).resolve()
-        command, cwd = prepare(base, options.interpreter.resolve(), game, options.no_log, options.all_tabs)
+        command, cwd = prepare(base, options.interpreter.resolve(), game, options.no_log, options.all_tabs,
+                               options.delayed_client)
         try:
             p = subprocess.run(command, cwd=cwd, capture_output=True, timeout=options.timeout,
                                creationflags=subprocess.CREATE_NO_WINDOW)
@@ -199,6 +222,7 @@ if __name__ == "__main__":
     parser.add_argument("--game", type=int, choices=(1, 2), help="Restrict tests to one game")
     parser.add_argument("--timeout", type=int, default=30, help="Maximum seconds to run each fixture")
     parser.add_argument("--no-log", action="store_true", help="Simulate a client without a log file")
+    parser.add_argument("--delayed-client", action="store_true", help="Start the overlay before the client")
     parser.add_argument("--all-tabs", action="store_true", help="Render every page of settings")
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()

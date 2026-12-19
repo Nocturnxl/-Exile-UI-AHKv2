@@ -35,7 +35,7 @@ def main():
             options.append("--all")
         run(exe, "/ErrorStdOut=UTF-8", script, *options)
     run(sys.executable, TESTS / "startup.py", exe, "--all-tabs")
-    run(sys.executable, TESTS / "startup.py", exe, "--no-log")
+    run(sys.executable, TESTS / "startup.py", exe, "--no-log", "--delayed-client")
     run(sys.executable, TESTS / "worker.py", exe)
 
 
