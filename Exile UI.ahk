@@ -96,11 +96,16 @@ Init_hotkeys(), LLK_Log("initialized hotkey settings")
 Resolution_check()
 Settings_menu("init")
 
+; Make the tray usable even while the game is waiting to regain focus.
+A_TrayMenu.Add()
+A_TrayMenu.Add("Settings", EUI_TraySettings)
+A_TrayMenu.Default := "Settings"
+
 SetTimer(EUI_Tick, 1000)
 SetTimer(Loop_main, 50)
 
 vars.system.timeout := 0
-A_IconTip := "Exile UI - AutoHotkey " A_AhkVersion
+A_IconTip := "Exile UI - Double-click for Settings"
 Suspend(false)
 LLK_Log("waiting for focus on client-window...")
 If !settings.general.dev
@@ -120,9 +125,6 @@ If (check := LLK_IniRead("ini" vars.poe_version "\config.ini", "versions", "relo
 	ErrorLevel := EUI_Status(IniDelete, "ini" vars.poe_version "\config.ini", "Versions", "reload settings")
 }
 LLK_Log("+++ tool is running +++")
-
-A_TrayMenu.Add()
-A_TrayMenu.Add("Settings", (*) => Settings_menu())
 
 For key, val in vars.addons.list
 	v_func := val.info.classname, vars.addons.list[key].func := %v_func%(val.info.name)
@@ -161,6 +163,12 @@ Return
 #Include modules\TLDR tooltips.ahk
 #Include *i add-ons\loader
 #Include *i add-ons\loader 2
+
+EUI_TraySettings(*)
+{
+	; v1 passed the tray menu name as argument three. v2 passes the menu object.
+	Settings_menu("", 0, "tray")
+}
 
 EUI_Exit(*)
 {

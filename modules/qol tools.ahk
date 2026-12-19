@@ -642,12 +642,12 @@ Lab(mode := "", override := 0)
 		If V1InStr(vars.log.areaID, "airlock") || vars.lab.mismatch || vars.lab.outdated
 			Continue
 		If !Blank(LLK_HasVal(vars.lab.exits.numbers, index)) && (vars.lab.exits.numbers.Count() > 1) && !(vars.lab.room.2 = "aspirant's trial" && index > vars.lab.room.1) ;&& !(vars.lab.room.1 > index)
-			LLKGui.Add(v_GUI_name, "Text", "BackgroundTrans Center x"(room.x + 12) * scale - dim/2 " w" dim*2 " y"(room.y + 48) * scale - text_height, V1SubStr(room.name, 1, 2) " " V1SubStr(room.name, V1InStr(room.name, " ") + 1, 2))
+			LLKGui.Add(v_GUI_name, "Text", "BackgroundTrans Center x" . (room.x + 12) * scale - dim/2 " w" dim*2 " y" . (room.y + 48) * scale - text_height, V1SubStr(room.name, 1, 2) " " V1SubStr(room.name, V1InStr(room.name, " ") + 1, 2))
 		If (vars.lab.room.1 = index)
-			hwnd := LLKGui.Add(v_GUI_name, "Pic", "BackgroundTrans  x"(room.x + 12) * scale " w" dim " h" dim " y"(room.y + 48) * scale, "HBitmap:*" vars.pics.lab.square_purple_trans)
+			hwnd := LLKGui.Add(v_GUI_name, "Pic", "BackgroundTrans  x" . (room.x + 12) * scale " w" dim " h" dim " y" . (room.y + 48) * scale, "HBitmap:*" vars.pics.lab.square_purple_trans)
 		Else If vars.lab.rooms[index].Count() && vars.lab.rooms[index].name
-			hwnd := LLKGui.Add(v_GUI_name, "Pic", "BackgroundTrans  x"(room.x + 12) * scale " w" dim " h" dim " y"(room.y + 48) * scale, "HBitmap:*" vars.pics.lab.square_green_trans)
-		Else hwnd := LLKGui.Add(v_GUI_name, "Pic", "BackgroundTrans  x"(room.x + 12) * scale " w" dim " h" dim " y"(room.y + 48) * scale, "HBitmap:*" vars.pics.lab.square_trans)
+			hwnd := LLKGui.Add(v_GUI_name, "Pic", "BackgroundTrans  x" . (room.x + 12) * scale " w" dim " h" dim " y" . (room.y + 48) * scale, "HBitmap:*" vars.pics.lab.square_green_trans)
+		Else hwnd := LLKGui.Add(v_GUI_name, "Pic", "BackgroundTrans  x" . (room.x + 12) * scale " w" dim " h" dim " y" . (room.y + 48) * scale, "HBitmap:*" vars.pics.lab.square_trans)
 		vars.hwnd.lab["square_" index] := vars.hwnd.help_tooltips["lab_square" room.id] := hwnd
 	}
 	If FileExist("img\lab.jpg")
@@ -659,7 +659,7 @@ Lab(mode := "", override := 0)
 	Else
 	{
 		LLKGui.Font(v_GUI_name, "s" LLK_FontSizeGet(vars.lab.height/8, &width))
-		LLKGui.Add(v_GUI_name, "Text", "x0 y0 Center 0x200 w" vars.client.w * 53/128 " h"(vars.client.w * 53/128)/2.112, Lang_Trans("cheat_loaderror") " img\lab.jpg")
+		LLKGui.Add(v_GUI_name, "Text", "x0 y0 Center 0x200 w" vars.client.w * 53/128 " h" . (vars.client.w * 53/128)/2.112, Lang_Trans("cheat_loaderror") " img\lab.jpg")
 		LLKGui.Font(v_GUI_name, "s" vars.lab.custom_font)
 		file_missing := 1
 	}
@@ -923,7 +923,7 @@ Notepad(cHWND := "", v_hotkey := "", color := 0)
 		hwnd0 := LLKGui.Add(v_GUI_name, "Text", "xs Center BackgroundTrans  w" w + 2 * w2 - 2, Lang_Trans("notepad_howto"))
 		EUI_Position(ControlGetPos, , , , &h0, hwnd0)
 		LLKGui.Font(v_GUI_name, "s" settings.notepad.fSize)
-		hwnd := LLKGui.Add(v_GUI_name, "Edit", "ys x+-1 cBlack -Wrap Multi Hidden "(Blank(vars.notepad.entries[vars.notepad.selected_entry]) ? " w" wBox : ""), vars.notepad.entries[vars.notepad.selected_entry])
+		hwnd := LLKGui.Add(v_GUI_name, "Edit", "ys x+-1 cBlack -Wrap Multi Hidden " . (Blank(vars.notepad.entries[vars.notepad.selected_entry]) ? " w" wBox : ""), vars.notepad.entries[vars.notepad.selected_entry])
 		EUI_Position(ControlGetPos, , , &w, &h, hwnd)
 		w := (w < wBox) ? wBox : (w > max_width) ? max_width : w, sum_height += h0 - 1
 		h := (h < hBox) ? hBox : (h > max_height) ? max_height : h
@@ -1037,7 +1037,7 @@ Notepad_Widget(tab, mode := 0, color := 0)
 	Loop Parse tab
 		parse_name .= LLK_IsType(A_LoopField, "alnum") ? A_LoopField : "_"
 	toggle := !toggle, v_GUI_name := "widget_" V1StrReplace(parse_name, " ", "_") . toggle
-	widget := LLKGui.New(v_GUI_name, "-DPIScale -Caption +LastFound +AlwaysOnTop +ToolWindow +Border +E0x02000000 +E0x00080000 "(vars.notepad.toggle ? "" : " +E0x20"))
+	widget := LLKGui.New(v_GUI_name, "-DPIScale -Caption +LastFound +AlwaysOnTop +ToolWindow +Border +E0x02000000 +E0x00080000 " . (vars.notepad.toggle ? "" : " +E0x20"))
 	LLKGui.Color(v_GUI_name, (tab = "notepad_reminder_feature") ? "White" : vars.notepad.settings[tab].2)
 	LLKGui.Margin(v_GUI_name, settings.notepad.fWidth/2, 0)
 	LLKGui.Font(v_GUI_name, "s" settings.notepad.fSize " c" (tab = "notepad_reminder_feature" ? "Red" : vars.notepad.settings[tab].1), vars.system.font)

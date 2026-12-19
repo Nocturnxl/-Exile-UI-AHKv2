@@ -2990,6 +2990,9 @@ Settings_leveltracker2(cHWND := "")
 	Else If V1InStr(check, "profile")
 	{
 		target_profile := IsNumber(V1SubStr(check, 0)) ? V1SubStr(check, 0) : ""
+		; The initial Load button is profile1, but slot 1 uses the unsuffixed guide.
+		If (target_profile = "1")
+			target_profile := ""
 		If (vars.system.click = 2) && FileExist("ini" vars.poe_version "\leveling guide" target_profile ".ini") && LLK_Progress(vars.hwnd.settings["profile" target_profile "_bar"], "RButton",,, 500, "Red", vars.settings.cButtons)
 		{
 			ErrorLevel := EUI_Status(FileDelete, "ini" vars.poe_version "\leveling guide" target_profile ".ini")
@@ -4242,7 +4245,7 @@ Settings_maptracker2(cHWND)
 						DeleteObject(vars.pics.maptracker_checks[control])
 					vars.pics.maptracker_checks[control] := Gdip_CreateHBITMAPFromBitmap(pClipboard, 0)
 					Gdip_SaveBitmapToFile(pClipboard, "img\Recognition (" vars.client.h "p)\Mapping Tracker\" control . vars.poe_version ".bmp", 100), Gdip_DisposeImage(pClipboard)
-					LLKGui.Control("+c"(settings.maptracker[control] ? "Lime" : settings.general.cDisabled), vars.hwnd.settings["screenmechanic_" control])
+					LLKGui.Control("+c" . (settings.maptracker[control] ? "Lime" : settings.general.cDisabled), vars.hwnd.settings["screenmechanic_" control])
 					LLKGui.Control("movedraw", vars.hwnd.settings["screenmechanic_" control])
 					Return
 				}
@@ -4255,7 +4258,7 @@ Settings_maptracker2(cHWND)
 				}
 				settings.maptracker[control] := !settings.maptracker[control]
 				ErrorLevel := EUI_Status(IniWrite, settings.maptracker[control], "ini" vars.poe_version "\map tracker.ini", "mechanics", control)
-				LLKGui.Control("+c"(settings.maptracker[control] ? "Lime" : settings.general.cDisabled), cHWND)
+				LLKGui.Control("+c" . (settings.maptracker[control] ? "Lime" : settings.general.cDisabled), cHWND)
 				LLKGui.Control("movedraw", cHWND)
 			}
 			Else If V1InStr(check, "color_")

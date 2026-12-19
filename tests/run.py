@@ -1,11 +1,25 @@
 """Run Exile UI v2 tests on Windows. No live game or key input required."""
 from pathlib import Path
 import argparse
+import re
 import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 TESTS = ROOT / "tests"
+
+
+def check_literal_calls():
+    # AHK v2 parses a quote immediately followed by "(" as a callable string.
+    # Skip line comments, escaped quotes and parentheses inside the literal.
+    token = re.compile(r"""(?:^|\s);.*|"(?:`.|[^"`])*"|'(?:`.|[^'`])*'""")
+    for path in (ROOT / "modules").glob("*.ahk"):
+        if path.name.startswith("hotkeys custom"):
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+            for match in token.finditer(line):
+                if line.startswith("(", match.end()):
+                    raise ValueError(f"{path.name}:{number} calls a literal as a function")
 
 
 def run(*command):
@@ -24,6 +38,7 @@ def main():
     exe = args.interpreter.resolve()
     if not exe.is_file():
         parser.error("AutoHotkey executable not found")
+    check_literal_calls()
     for path in ("Exile UI.ahk", "modules/_ocr thread.ahk", "modules/_secondary thread.ahk"):
         run(exe, "/ErrorStdOut=UTF-8", "/validate", ROOT / path)
         print(f"Validated {path}", flush=True)

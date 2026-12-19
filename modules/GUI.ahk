@@ -486,7 +486,7 @@ Gui_HelpToolTip(HWND_key)
 
 	If !V1RegExMatch(check, "i)leveltrackereditor|leveltrackergems")
 		Gui_CheckBounds(&xPos, &yPos, width, height)
-	LLKGui.Show(v_GUI_name, "NA x" xPos " y"(V1InStr("notepad, lab, leveltracker, snip, searchstrings, maptracker", check) ? yWin - (V1InStr("maptracker", check) ? height - 1 : 0) : yPos))
+	LLKGui.Show(v_GUI_name, "NA x" xPos " y" . (V1InStr("notepad, lab, leveltracker, snip, searchstrings, maptracker", check) ? yWin - (V1InStr("maptracker", check) ? height - 1 : 0) : yPos))
 	LLK_Overlay(v_tooltip, (width < 10) ? "hide" : "show",, v_GUI_name), LLK_Overlay(hwnd_old, "destroy")
 }
 
@@ -1563,7 +1563,7 @@ ToolTip_Mouse(mode := "", timeout := 0)
 		LLKGui.Margin("tooltip_mouse", settings.general.fwidth / 2, 0)
 		EUI_Status(WinSetTransparent, 255)
 		LLKGui.Font("tooltip_mouse", "s" settings.general.fSize " cWhite", vars.system.font)
-		hwnd1 := LLKGui.Add("tooltip_mouse", "Text", ""(vars.tooltip_mouse.name = "searchstring" ? " w" settings.general.fWidth*14 : ""), text)
+		hwnd1 := LLKGui.Add("tooltip_mouse", "Text", "" . (vars.tooltip_mouse.name = "searchstring" ? " w" settings.general.fWidth*14 : ""), text)
 		vars.hwnd.tooltip_mouse := V1Map("main", hwnd, "text", hwnd1)
 	}
 

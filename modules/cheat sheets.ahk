@@ -872,7 +872,7 @@ Cheatsheet_Menu(name, refresh := 0) ;refresh = 0 will flush data stored in vars.
 		vars.hwnd.cheatsheet_menu.test_title := hwnd
 
 		LLKGui.Add(v_GUI_name, "Text", "xs y+" settings.general.fHeight/2 " Section", Lang_Trans("cheat_launch"))
-		hwnd := LLKGui.Add(v_GUI_name, "Text", "xs Section Border "(FileExist("cheat-sheets" vars.poe_version "\" name "\app.lnk") ? "cLime" : "cWhite") " gCheatsheet_Menu2 ", " " Lang_Trans("cheat_exe") " ")
+		hwnd := LLKGui.Add(v_GUI_name, "Text", "xs Section Border " . (FileExist("cheat-sheets" vars.poe_version "\" name "\app.lnk") ? "cLime" : "cWhite") " gCheatsheet_Menu2 ", " " Lang_Trans("cheat_exe") " ")
 		vars.hwnd.cheatsheet_menu.pick := vars.hwnd.help_tooltips["cheatsheets_menu exe-pick"] := hwnd
 		hwnd0 := LLKGui.Add(v_GUI_name, "Text", "ys x+" settings.general.fWidth/4 " Border BackgroundTrans gCheatsheet_Menu2 ", " " Lang_Trans("global_delete", 2) " ")
 		hwnd := LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Border BackgroundBlack cRed range0-500 Disabled ", 0)
@@ -907,12 +907,12 @@ Cheatsheet_Menu(name, refresh := 0) ;refresh = 0 will flush data stored in vars.
 			If (A_Index = 1) && !vars.cheatsheet_menu.entry
 				vars.cheatsheet_menu.entry := entry
 			hwnd := LLKGui.Add(v_GUI_name, "Text", "Section xs w" settings.general.fWidth*2 " Center ", A_Index)
-			hwnd := LLKGui.Add(v_GUI_name, "Text", "ys x+" settings.general.fWidth/4 " Border Center gCheatsheet_Menu2 "(FileExist("cheat-sheets" vars.poe_version "\" name "\[check] " entry ".*") ? "" : " cGray"), " " Lang_Trans("global_image") " ")
+			hwnd := LLKGui.Add(v_GUI_name, "Text", "ys x+" settings.general.fWidth/4 " Border Center gCheatsheet_Menu2 " . (FileExist("cheat-sheets" vars.poe_version "\" name "\[check] " entry ".*") ? "" : " cGray"), " " Lang_Trans("global_image") " ")
 			vars.hwnd.cheatsheet_menu["previewentry_" entry] := vars.hwnd.help_tooltips["cheatsheets_menu entry-image" handle] := hwnd
 			hwnd0 := LLKGui.Add(v_GUI_name, "Text", "ys x+" settings.general.fWidth/4 " Center Border BackgroundTrans  gCheatsheet_Menu2", " " Lang_Trans("global_delete", 2) " ")
 			hwnd := LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Disabled Border range0-500 BackgroundBlack cRed ", 0)
 			vars.hwnd.cheatsheet_menu["delentry_" entry] := hwnd0, vars.hwnd.cheatsheet_menu["delbarentry_" entry] := vars.hwnd.help_tooltips["cheatsheets_menu entry-delete" handle] := hwnd
-			hwnd := LLKGui.Add(v_GUI_name, "Text", "ys x+" settings.general.fWidth/2 " BackgroundTrans c"(entry = vars.cheatsheet_menu.entry ? "Fuchsia" : "White") "  gCheatsheet_Menu2", entry)
+			hwnd := LLKGui.Add(v_GUI_name, "Text", "ys x+" settings.general.fWidth/2 " BackgroundTrans c" . (entry = vars.cheatsheet_menu.entry ? "Fuchsia" : "White") "  gCheatsheet_Menu2", entry)
 			vars.hwnd.cheatsheet_menu["selectentry_" entry] := vars.hwnd.help_tooltips["cheatsheets_menu entry-select" handle] := hwnd
 			EUI_Position(ControlGetPos, &xSection, , &wSection, , hwnd)
 			width := (xSection + wSection > width) ? xSection + wSection : width, handle .= "|"
@@ -944,7 +944,7 @@ Cheatsheet_Menu(name, refresh := 0) ;refresh = 0 will flush data stored in vars.
 	Sleep(50)
 	If !Blank(xPos)
 		xPos := (xPos + w > vars.monitor.x + vars.monitor.w) ? vars.monitor.x + vars.monitor.w - w : xPos, yPos := (yPos + h > vars.monitor.y + vars.monitor.h) ? vars.monitor.y + vars.monitor.h - h : yPos
-	LLKGui.Show(v_GUI_name, "x"(!Blank(xPos) ? xPos " y" yPos : vars.client.x " y" vars.monitor.y + vars.client.yc - h//2))
+	LLKGui.Show(v_GUI_name, "x" . (!Blank(xPos) ? xPos " y" yPos : vars.client.x " y" vars.monitor.y + vars.client.yc - h//2))
 	LLK_Overlay(v_cheatsheet_menu, "show",, v_GUI_name), LLK_Overlay(hwnd_old, "destroy")
 	If !WinExist("ahk_id " vars.hwnd.snip.main)
 		LLKGui.Control("Focus", vars.hwnd.cheatsheet_menu.name)

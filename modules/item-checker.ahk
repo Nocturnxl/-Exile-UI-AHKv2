@@ -1703,13 +1703,13 @@ Iteminfo_GUI()
 				}
 			}
 			mod_text := (settings.iteminfo.modrolls ? Iteminfo_ModRangeRemove(mod_text) : mod_text) . (tier_override = "conflict" && !(settings.iteminfo.roll_range = 1) ? " (?)" : "")
-			hwnd := LLKGui.Add(v_GUI_name, "Text", "xs Section  Border Hidden Center w"(UI.segments - (unique ? 1 : 1.25))*UI.wSegment, mod_text) ;dummy text-panel to gauge the required height of the text
+			hwnd := LLKGui.Add(v_GUI_name, "Text", "xs Section  Border Hidden Center w" . (UI.segments - (unique ? 1 : 1.25))*UI.wSegment, mod_text) ;dummy text-panel to gauge the required height of the text
 			LLKGui.GetPos(hwnd, &text_x, &text_y, &text_w, &text_h)
 
 			color := (invert_check && (rolls_val / rolls_max) * 100 != 0) ? "505000" : unique ? "994C00" : (settings.iteminfo.roll_range = 1) && !V1InStr(LLK_StringRemove(A_LoopField, " (fractured), (crafted), (mutated)"), "(") ? "303060" : "404040"
 			color := !unique && !(settings.iteminfo.roll_range = 1) && (min_roll = max_roll) ? "303060" : color
 			;if dummy text-panel is single-line, increase height slightly to make small cells square
-			hwnd := LLKGui.Add(v_GUI_name, "Text", "xp yp wp h"(text_h < UI.hSegment ? UI.hSegment : "p" ) " Section BackgroundTrans  Border Center" (invert_check && (rolls_val / rolls_max) * 100 = 0 ? " cCCCC00" : ""), mod_text) ;add actual text-panel with the correct size
+			hwnd := LLKGui.Add(v_GUI_name, "Text", "xp yp wp h" . (text_h < UI.hSegment ? UI.hSegment : "p" ) " Section BackgroundTrans  Border Center" (invert_check && (rolls_val / rolls_max) * 100 = 0 ? " cCCCC00" : ""), mod_text) ;add actual text-panel with the correct size
 			LLKGui.GetPos(hwnd, &text_x, &text_y, &text_w, &text_h) ;get position and size of the text-panel
 			height += text_h ;sum up the heights of each line belonging to the same mod, so it can be used for the cells right next to them (highlight, tier, and potentially icon/ilvl)
 

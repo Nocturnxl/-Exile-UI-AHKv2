@@ -17,7 +17,9 @@ A Windows overlay for Path of Exile 1 and 2, ported from [Lailloken/Exile-UI](ht
 
 You can also launch Exile UI first. Its tray icon says **Waiting for Path of Exile** and hotkeys stay off until the overlay finishes loading. By default it exits if no game window appears within one minute.
 
-The tray menu opens Settings. The [original guide](https://github.com/Lailloken/Exile-UI/wiki) covers the individual features. Use this fork for code updates. The upstream self-updater is disabled because it installs v1 code. Game-data lookups and layout downloads remain separate.
+With the game focused, hold **Esc** for half a second and click the gear. You can also double-click the Exile UI icon in the Windows system tray to open Settings directly. A new profile shows just the gear until you enable features. For the campaign guide, enable **Act-Tracker**, click **Load** to create your first guide, then use the Act-Tracker icon in the Esc menu.
+
+The [original guide](https://github.com/Lailloken/Exile-UI/wiki) covers the individual features. Use this fork for code updates. The upstream self-updater is disabled because it installs v1 code. Game-data lookups and layout downloads remain separate.
 
 ## Test the port
 

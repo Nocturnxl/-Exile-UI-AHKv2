@@ -595,7 +595,7 @@ Maptracker_GUI(mode := 0)
 		For loot, stack in vars.maptracker.map.loot
 		{
 			loot := (StrLen(loot) > 30) ? V1SubStr(loot, 1, 30) . " [...]" : loot
-			LLKGui.Add(v_GUI_name, "Text", "xs Section"(A_Index = 1 ? " y+" settings.maptracker.fWidth/2 : " y+0"), loot (stack > 1 ? " (" stack ")" : ""))
+			LLKGui.Add(v_GUI_name, "Text", "xs Section" . (A_Index = 1 ? " y+" settings.maptracker.fWidth/2 : " y+0"), loot (stack > 1 ? " (" stack ")" : ""))
 		}
 	}
 	Else vars.maptracker.loot := 0
@@ -753,7 +753,7 @@ Maptracker_Logs(mode := "")
 			If (Ceil(run_count / Min(max_lines, page_entries)) < A_Index) || (page_count = 11)
 				Break
 			page_count += 1, max_pages := A_Index
-			hwnd := LLKGui.Add(v_GUI_name, "Text", "ys Border Center gMaptracker_Logs2  x+"(page_count = 1 ? settings.maptracker.fWidth2/2 : settings.maptracker.fWidth2/4) " w" settings.maptracker.fWidth2 * 3 . (A_Index = vars.maptracker.active_page ? " cFuchsia" : ""), A_Index)
+			hwnd := LLKGui.Add(v_GUI_name, "Text", "ys Border Center gMaptracker_Logs2  x+" . (page_count = 1 ? settings.maptracker.fWidth2/2 : settings.maptracker.fWidth2/4) " w" settings.maptracker.fWidth2 * 3 . (A_Index = vars.maptracker.active_page ? " cFuchsia" : ""), A_Index)
 			vars.hwnd.maptracker_logs["page_" A_Index] := hwnd
 		}
 	}

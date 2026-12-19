@@ -175,7 +175,7 @@ Legion_GUI()
 	EUI_Position(ControlGetPos, &xAnchor, &yAnchor, &wAnchor, &hAnchor, hwnd)
 	Loop 5
 	{
-		hwnd := LLKGui.Add(v_GUI_name, "Text", "ys x+"(settings.legion.fWidth/(A_Index = 1 ? 2 : 4)) " Border BackgroundTrans Center gLegion  w" settings.legion.fWidth*2 (A_Index = settings.legion.profile ? " cFuchsia" : ""), A_Index)
+		hwnd := LLKGui.Add(v_GUI_name, "Text", "ys x+" . (settings.legion.fWidth/(A_Index = 1 ? 2 : 4)) " Border BackgroundTrans Center gLegion  w" settings.legion.fWidth*2 (A_Index = settings.legion.profile ? " cFuchsia" : ""), A_Index)
 		hwndbar := LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp Border Disabled BackgroundBlack cRed Range0-500 ", 0)
 		vars.hwnd.legion["profile_" A_Index] := hwnd, vars.hwnd.legion["delbar_" A_Index] := hwndbar
 	}
@@ -202,7 +202,7 @@ Legion_GUI()
 	For keystone, val in db.legion.jewels[vars.legion.jewel]
 		If !V1InStr(keystone, "decoder")
 		{
-			hwnd := LLKGui.Add(v_GUI_name, "Text", "xs  y+0"(val.1 = vars.legion.leader ? " cLime" : ""), keystone)
+			hwnd := LLKGui.Add(v_GUI_name, "Text", "xs  y+0" . (val.1 = vars.legion.leader ? " cLime" : ""), keystone)
 			vars.hwnd.legion.tooltips[keystone] := hwnd
 		}
 
@@ -220,7 +220,7 @@ Legion_GUI()
 			text := db.legion.jewels[vars.legion.jewel]["_decoder"][vars.legion.data.3[vars.legion.nodes[node]]], mods[text] := mods[text] ? mods[text] + 1 : 1
 		For v_mod, count in mods
 		{
-			hwnd := LLKGui.Add(v_GUI_name, "Text", "xs  gLegion"(settings.legion.highlights[v_mod] ? " cAqua" : "") (vars.legion.selection = v_mod ? " Border" : ""), v_mod " (" count ")")
+			hwnd := LLKGui.Add(v_GUI_name, "Text", "xs  gLegion" . (settings.legion.highlights[v_mod] ? " cAqua" : "") (vars.legion.selection = v_mod ? " Border" : ""), v_mod " (" count ")")
 			vars.hwnd.legion["mod_" v_mod] := hwnd
 			If db.legion.jewels.descriptions.HasKey(v_mod)
 				vars.hwnd.legion.tooltips[v_mod] := hwnd
@@ -252,7 +252,7 @@ Legion_GUI()
 	{
 		For index, v_mod in vars.legion.jewel_mods
 		{
-			hwnd := LLKGui.Add(v_GUI_name, "Text", "xs  gLegion"(settings.legion.highlights[v_mod] ? " cAqua" : ""), v_mod)
+			hwnd := LLKGui.Add(v_GUI_name, "Text", "xs  gLegion" . (settings.legion.highlights[v_mod] ? " cAqua" : ""), v_mod)
 			vars.hwnd.legion["mod_" v_mod] := hwnd
 			If db.legion.jewels.descriptions.HasKey(v_mod)
 				vars.hwnd.legion.tooltips[v_mod] := hwnd
@@ -312,7 +312,7 @@ Legion_Hover()
 		For index, text in parse
 			LLKGui.Add("legion_tooltip", "Text", (A_Index = 1 ? "" : "xs y+0") " Center Border w" settings.legion.fWidth*29 - 2, text)
 		vars.legion.tooltip := check ? check : check2
-		LLKGui.Show("legion_tooltip", "NA x"(vars.general.xMouse - vars.monitor.x < vars.legion.width ? vars.monitor.x : vars.monitor.x + vars.legion.width - 1) " y" y + h + 1)
+		LLKGui.Show("legion_tooltip", "NA x" . (vars.general.xMouse - vars.monitor.x < vars.legion.width ? vars.monitor.x : vars.monitor.x + vars.legion.width - 1) " y" y + h + 1)
 		LLK_Overlay(v_tooltip, "show",, "legion_tooltip")
 	}
 	Else If !check && !check2 && vars.legion.tooltip

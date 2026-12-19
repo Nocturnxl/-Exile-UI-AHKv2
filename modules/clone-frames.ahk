@@ -128,7 +128,7 @@ Cloneframes_SettingsRefresh(name := "")
 	style := (name != "") ? "-" : "+"
 	If (vars.cloneframes.editing != "")
 	{
-		LLKGui.Control("+c"(vars.cloneframes.list[vars.cloneframes.editing].enable ? "White" : "Gray"), vars.hwnd.settings["enable_" vars.cloneframes.editing])
+		LLKGui.Control("+c" . (vars.cloneframes.list[vars.cloneframes.editing].enable ? "White" : "Gray"), vars.hwnd.settings["enable_" vars.cloneframes.editing])
 		LLKGui.Control("movedraw", vars.hwnd.settings["enable_" vars.cloneframes.editing])
 	}
 

@@ -27,7 +27,8 @@ Init_leveltracker()
 	vars.leveltracker.characters := V1Array()
 	Loop Files "ini" vars.poe_version "\leveling guide*.ini"
 	{
-		slot := V1StrReplace(A_LoopFileShortName, ".ini"), slot := (IsNumber(V1SubStr(slot, 0)) ? V1SubStr(slot, 0) : 1)
+		; Windows short names (LEVELI~2.INI, etc.) need not match the guide slot.
+		slot := V1StrReplace(A_LoopFileName, ".ini"), slot := (IsNumber(V1SubStr(slot, 0)) ? V1SubStr(slot, 0) : 1)
 		read := IniBatchRead(A_LoopFilePath, "info")
 		vars.leveltracker.characters[slot] := V1Map("character", read.info.character, "build", read.info.name)
 	}
@@ -262,9 +263,9 @@ Geartracker_Add()
 		Return
 	}
 	Else LLK_ToolTip(Lang_Trans("lvltracker_gearadd"), 1,,,, "lime")
-	vars.leveltracker.gear.Push(LLK_StringCase("(" vars.omnikey.item.lvl_req ") "(v_class ? v_class ": " : "") vars.omnikey.item.name_copy))
+	vars.leveltracker.gear.Push(LLK_StringCase("(" vars.omnikey.item.lvl_req ") " . (v_class ? v_class ": " : "") vars.omnikey.item.name_copy))
 	vars.leveltracker.gear := LLK_ArraySort(vars.leveltracker.gear)
-	ErrorLevel := EUI_Status(IniWrite, 1, "ini" vars.poe_version "\leveling guide" profile ".ini", "Tracker - Gear", LLK_StringCase("(" vars.omnikey.item.lvl_req ") "(v_class ? v_class ": " : "") vars.omnikey.item.name_copy))
+	ErrorLevel := EUI_Status(IniWrite, 1, "ini" vars.poe_version "\leveling guide" profile ".ini", "Tracker - Gear", LLK_StringCase("(" vars.omnikey.item.lvl_req ") " . (v_class ? v_class ": " : "") vars.omnikey.item.name_copy))
 	Geartracker_GUI()
 }
 
@@ -287,7 +288,7 @@ Geartracker_GUI(mode := "")
 		LLKGui.Font(v_GUI_name, "s" settings.leveltracker.fSize " cWhite", vars.system.font)
 		hwnd_old := vars.hwnd.geartracker.main, vars.hwnd.geartracker := V1Map("main", v_geartracker)
 
-		LLKGui.Add(v_GUI_name, "Text", "Section"(Blank(settings.general.character) || !vars.log.level ? " cRed" : ""), Lang_Trans("lvltracker_gearlist") " " (Blank(settings.general.character) ? "unknown" : settings.general.character) " (" vars.log.level ")")
+		LLKGui.Add(v_GUI_name, "Text", "Section" . (Blank(settings.general.character) || !vars.log.level ? " cRed" : ""), Lang_Trans("lvltracker_gearlist") " " (Blank(settings.general.character) ? "unknown" : settings.general.character) " (" vars.log.level ")")
 		LLKGui.Font(v_GUI_name, "s" settings.leveltracker.fSize - 2)
 		hwnd0 := LLKGui.Add(v_GUI_name, "Pic", "ys hp w-1 ", "HBitmap:*" vars.pics.global.help)
 		hwnd := LLKGui.Add(v_GUI_name, "Checkbox", "xs Section gGeartracker  checked" vars.leveltracker.gearfilter, Lang_Trans("lvltracker_gear5levels"))
@@ -312,7 +313,7 @@ Geartracker_GUI(mode := "")
 					}
 					Continue
 				}
-				hwnd := LLKGui.Add(v_GUI_name, "Text", "xs BackgroundTrans gGeartracker  Section"(A_Index = 1 ? " y+" settings.leveltracker.fHeight*0.25 : "") color, (StrLen(item) > 35) ? V1SubStr(item, 1, 35) : item)
+				hwnd := LLKGui.Add(v_GUI_name, "Text", "xs BackgroundTrans gGeartracker  Section" . (A_Index = 1 ? " y+" settings.leveltracker.fHeight*0.25 : "") color, (StrLen(item) > 35) ? V1SubStr(item, 1, 35) : item)
 				vars.hwnd.geartracker["select_" item] := hwnd
 				hwnd := LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp BackgroundBlack cRed Disabled  Vertical range0-500", 0)
 				vars.hwnd.geartracker["delbar_" item] := hwnd
@@ -911,7 +912,7 @@ Leveltracker_GuideEditor(cHWND)
 		vars.leveltracker_editor.guide_last_json := json.dump(vars.leveltracker_editor.guide), targetProfile := (check = "reset" ? profile : (IsNumber(V1SubStr(cHWND, 0)) ? V1SubStr(cHWND, 0) : ""))
 		Leveltracker_GuideEditor("save#" targetProfile)
 		If FileExist("ini" vars.poe_version "\leveling guide" targetProfile ".ini")
-			ErrorLevel := EUI_Status(IniWrite, (settings.leveltracker["guide" targetProfile].info.custom := 0), "ini" vars.poe_version "\leveling guide" targetProfile ".ini", "Info", "custom")
+			ErrorLevel := EUI_Status(IniWrite, (V1Ensure(settings.leveltracker, "guide" targetProfile, "info").custom := 0), "ini" vars.poe_version "\leveling guide" targetProfile ".ini", "Info", "custom")
 		vars.leveltracker_editor.guide_updated := 1
 
 		If V1InStr(cHWND, "default")
@@ -1783,10 +1784,10 @@ Leveltracker_ScreencapMenu()
 		vars.hwnd.leveltracker_screencap["select_" index] := hwnd
 		If FileExist("img\GUI\skill-tree" settings.leveltracker.profile (vars.poe_version ? "\PoE 2" : "") "\[" index "]*")
 			vars.hwnd.help_tooltips["leveltracker_skilltree-cap index" handle] := hwnd
-		hwnd := LLKGui.Add(v_GUI_name, "Text", "ys x+" settings.general.fWidth/4 " Border gLeveltracker_ScreencapMenu2 "(A_Index = files + 1 ? " cLime" : ""), " " Lang_Trans("global_paste") " ")
+		hwnd := LLKGui.Add(v_GUI_name, "Text", "ys x+" settings.general.fWidth/4 " Border gLeveltracker_ScreencapMenu2 " . (A_Index = files + 1 ? " cLime" : ""), " " Lang_Trans("global_paste") " ")
 		vars.hwnd.leveltracker_screencap["paste_" index] := vars.hwnd.help_tooltips["leveltracker_skilltree-cap paste" handle] := hwnd
 		wButtons += (A_Index = active) ? LLK_ControlGetPos(hwnd, "w") : 0
-		hwnd := LLKGui.Add(v_GUI_name, "Text", "ys x+" settings.general.fWidth/4 " Border gLeveltracker_ScreencapMenu2 "(A_Index = files + 1 ? " cLime" : ""), " " Lang_Trans("global_snip") " ")
+		hwnd := LLKGui.Add(v_GUI_name, "Text", "ys x+" settings.general.fWidth/4 " Border gLeveltracker_ScreencapMenu2 " . (A_Index = files + 1 ? " cLime" : ""), " " Lang_Trans("global_snip") " ")
 		vars.hwnd.leveltracker_screencap["snip_" index] := vars.hwnd.help_tooltips["leveltracker_skilltree-cap snip" handle] := hwnd
 		wButtons += (A_Index = active) ? LLK_ControlGetPos(hwnd, "w") : 0
 		If (A_Index = files + 1) && (A_Index != 1)
@@ -1854,7 +1855,7 @@ Leveltracker_ScreencapMenu()
 			LLKGui.Font(v_GUI_name, "s" settings.general.fSize)
 		}
 	}
-	hwnd := LLKGui.Add(v_GUI_name, "Button", "x0 y0 wp hp "(Blank(active) ? "" : " gLeveltracker_ScreencapMenu2") " Hidden Default ", ok)
+	hwnd := LLKGui.Add(v_GUI_name, "Button", "x0 y0 wp hp " . (Blank(active) ? "" : " gLeveltracker_ScreencapMenu2") " Hidden Default ", ok)
 	vars.hwnd.leveltracker_screencap.add := hwnd
 	EUI_Status(ControlFocus, anchor)
 	LLKGui.Show(v_GUI_name, "NA x10000 y10000")
@@ -1866,7 +1867,7 @@ Leveltracker_ScreencapMenu()
 	Sleep(50)
 	If !Blank(xPos)
 		xPos := (xPos + w > vars.monitor.x + vars.monitor.w) ? vars.monitor.x + vars.monitor.w - w : xPos, yPos := (yPos + h > vars.monitor.y + vars.monitor.h) ? vars.monitor.y + vars.monitor.h - h : yPos
-	LLKGui.Show(v_GUI_name, "x"(Blank(xPos) ? (A_Gui ? vars.client.x : vars.monitor.x) : xPos) " y"(Blank(xPos) ? vars.monitor.y + vars.client.yc - h//2 : yPos))
+	LLKGui.Show(v_GUI_name, "x" . (Blank(xPos) ? (A_Gui ? vars.client.x : vars.monitor.x) : xPos) " y" . (Blank(xPos) ? vars.monitor.y + vars.client.yc - h//2 : yPos))
 	LLK_Overlay(leveltracker_screencap, "show",, v_GUI_name), LLK_Overlay(hwnd_old, "destroy")
 	ErrorLevel := !KeyWait("MButton")
 }
@@ -1896,8 +1897,8 @@ Leveltracker_ScreencapMenu2(cHWND)
 		If (pBitmap <= 0)
 			Return
 		vars.leveltracker.screencap_active := control
-		ErrorLevel := EUI_Status(FileDelete, "img\GUI\skill-tree" settings.leveltracker.profile (vars.poe_version ? "\PoE 2" : "") "\["(V1InStr(control, "-") ? "lab" : "") V1StrReplace(control, "-") "]*")
-		Gdip_SaveBitmapToFile(pBitmap, "img\GUI\skill-tree" settings.leveltracker.profile (vars.poe_version ? "\PoE 2" : "") "\["(V1InStr(control, "-") ? "lab" : "") V1StrReplace(control, "-") "].png", 100)
+		ErrorLevel := EUI_Status(FileDelete, "img\GUI\skill-tree" settings.leveltracker.profile (vars.poe_version ? "\PoE 2" : "") "\[" . (V1InStr(control, "-") ? "lab" : "") V1StrReplace(control, "-") "]*")
+		Gdip_SaveBitmapToFile(pBitmap, "img\GUI\skill-tree" settings.leveltracker.profile (vars.poe_version ? "\PoE 2" : "") "\[" . (V1InStr(control, "-") ? "lab" : "") V1StrReplace(control, "-") "].png", 100)
 		Gdip_DisposeImage(pBitmap)
 		;SnipGuiClose()
 	}
@@ -1910,7 +1911,7 @@ Leveltracker_ScreencapMenu2(cHWND)
 	{
 		If LLK_Progress(vars.hwnd.leveltracker_screencap["delbar_" control], "LButton")
 		{
-			ErrorLevel := EUI_Status(FileDelete, "img\GUI\skill-tree" settings.leveltracker.profile (vars.poe_version ? "\PoE 2" : "") "\["(V1InStr(control, "-") ? "lab" : "") V1StrReplace(control, "-") "]*")
+			ErrorLevel := EUI_Status(FileDelete, "img\GUI\skill-tree" settings.leveltracker.profile (vars.poe_version ? "\PoE 2" : "") "\[" . (V1InStr(control, "-") ? "lab" : "") V1StrReplace(control, "-") "]*")
 			vars.leveltracker.screencap_active := (vars.leveltracker.screencap_active = control) ? "" : vars.leveltracker.screencap_active
 		}
 		Else Return
@@ -1948,7 +1949,7 @@ Leveltracker_ScreencapMenu2(cHWND)
 			}
 		LLKGui.Control("+cBlack", vars.hwnd.leveltracker_screencap.caption)
 		LLKGui.Control("movedraw", vars.hwnd.leveltracker_screencap.caption)
-		ErrorLevel := EUI_Status(FileMove, "img\GUI\skill-tree" settings.leveltracker.profile (vars.poe_version ? "\PoE 2" : "") "\["(V1InStr(active, "-") ? "lab" : "") V1StrReplace(active, "-") "]*", "img\GUI\skill-tree" settings.leveltracker.profile (vars.poe_version ? "\PoE 2" : "") "\["(V1InStr(active, "-") ? "lab" : "") V1StrReplace(active, "-") "]"(Blank(caption) ? "" : " ") caption ".*", 1)
+		ErrorLevel := EUI_Status(FileMove, "img\GUI\skill-tree" settings.leveltracker.profile (vars.poe_version ? "\PoE 2" : "") "\[" . (V1InStr(active, "-") ? "lab" : "") V1StrReplace(active, "-") "]*", "img\GUI\skill-tree" settings.leveltracker.profile (vars.poe_version ? "\PoE 2" : "") "\[" . (V1InStr(active, "-") ? "lab" : "") V1StrReplace(active, "-") "]" . (Blank(caption) ? "" : " ") caption ".*", 1)
 	}
 	Else If (check = "winbar")
 	{
@@ -2108,7 +2109,7 @@ Leveltracker_PageDraw(name_main, preview, &width, &height, &hwnd_old)
 				img := V1SubStr(part, V1InStr(part, "(img:") + 5), img := V1SubStr(img, 1, V1InStr(img, ")") - 1), img := V1StrReplace(img, " ", "_")
 				If (img != "help") && !vars.pics.leveltracker[img]
 					vars.pics.leveltracker[img] := LLK_ImageCache("img\GUI\leveling tracker\" img ".png",, settings.leveltracker.fHeight - 2)
-				LLKGui.Add(name_main, "Picture", (index = 1 && bullets ? "ys x+0" : style) . (A_Index = 1 ? "" : " x+"(settings.leveltracker.fWidth/(V1InStr(step, "(hint)_") ? 3 : 2))) . " BackgroundTrans h" settings.leveltracker["fHeight" (hint ? "2" : "")] - 2 " w-1", "HBitmap:*" (img = "help" ? vars.pics.global.help : vars.pics.leveltracker[img]))
+				LLKGui.Add(name_main, "Picture", (index = 1 && bullets ? "ys x+0" : style) . (A_Index = 1 ? "" : " x+" . (settings.leveltracker.fWidth/(V1InStr(step, "(hint)_") ? 3 : 2))) . " BackgroundTrans h" settings.leveltracker["fHeight" (hint ? "2" : "")] - 2 " w-1", "HBitmap:*" (img = "help" ? vars.pics.global.help : vars.pics.leveltracker[img]))
 			}
 			Else
 			{
@@ -3350,7 +3351,7 @@ Leveltracker_ScreencapPaste(index)
 				Return
 		}
 		Loop Parse A_Clipboard, "`n", "`r"
-			ErrorLevel := EUI_Status(FileCopy, A_LoopField, "img\GUI\skill-tree" settings.leveltracker.profile (vars.poe_version ? "\PoE 2" : "") "\["(index + A_Index - 1 < 10 ? "0" : "") index + A_Index - 1 "].*", 1)
+			ErrorLevel := EUI_Status(FileCopy, A_LoopField, "img\GUI\skill-tree" settings.leveltracker.profile (vars.poe_version ? "\PoE 2" : "") "\[" . (index + A_Index - 1 < 10 ? "0" : "") index + A_Index - 1 "].*", 1)
 	}
 	Else
 	{
@@ -3360,7 +3361,7 @@ Leveltracker_ScreencapPaste(index)
 			LLK_ToolTip(Lang_Trans("global_imageinvalid"), 1.5,,,, "red")
 			Return
 		}
-		Gdip_SaveBitmapToFile(pBitmap, "img\GUI\skill-tree" settings.leveltracker.profile (vars.poe_version ? "\PoE 2" : "") "\["(V1InStr(index, "-") ? "lab" : "") V1StrReplace(index, "-") "].png", 100)
+		Gdip_SaveBitmapToFile(pBitmap, "img\GUI\skill-tree" settings.leveltracker.profile (vars.poe_version ? "\PoE 2" : "") "\[" . (V1InStr(index, "-") ? "lab" : "") V1StrReplace(index, "-") "].png", 100)
 		Gdip_DisposeImage(pBitmap)
 	}
 	Return 1
@@ -3415,7 +3416,7 @@ Leveltracker_Skilltree(index := 0)
 		If img
 			hwnd := LLKGui.Add(GUI_name_skilltree, "Picture", "Border Section ", img)
 		Else hwnd := LLKGui.Add(GUI_name_skilltree, "Text", "Section Center Border  w" vars.monitor.h/4 " h" vars.monitor.h/4, "couldn't find skill tree image-files")
-		LLKGui.Add(GUI_name_skilltree, "Text", "xs Section y+-1 wp Border BackgroundTrans Center"(!caption ? " h" settings.general.fHeight//2 : ""), caption)
+		LLKGui.Add(GUI_name_skilltree, "Text", "xs Section y+-1 wp Border BackgroundTrans Center" . (!caption ? " h" settings.general.fHeight//2 : ""), caption)
 		LLKGui.Add(GUI_name_skilltree, "Progress", "xp yp wp hp Disabled Border BackgroundBlack c404040 Center range0-" skilltree.files.Count(), count)
 		LLKGui.Show(GUI_name_skilltree, "NA x10000 y10000")
 		EUI_Position(WinGetPos, &x, &y, &w, &h, "ahk_id " vars.hwnd.leveltracker_skilltree.main)
@@ -3516,7 +3517,7 @@ Leveltracker_SkilltreeLab(v_file)
 		If (V1SubStr(A_LoopFileName, 2, 4) = v_file)
 			image := A_LoopFilePath, caption := V1SubStr(V1StrReplace(A_LoopFileName, "." A_LoopFileExt), V1InStr(A_LoopFileName, "]") + 1), caption := V1StrReplace(V1StrReplace(caption, " ",,, 1), "&", "&&")
 	LLKGui.Add(v_GUI_name, "Picture", "Section BackgroundTrans Border", image)
-	LLKGui.Add(v_GUI_name, "Text", "xs y+-1 wp Center BackgroundTrans Border"(!caption ? " h" settings.general.fHeight/2 : ""), caption)
+	LLKGui.Add(v_GUI_name, "Text", "xs y+-1 wp Center BackgroundTrans Border" . (!caption ? " h" settings.general.fHeight/2 : ""), caption)
 	LLKGui.Add(v_GUI_name, "Progress", "xp yp wp hp BackgroundBlack c404040 Border", 0)
 	LLKGui.Show(v_GUI_name, "NA x10000 y10000")
 	EUI_Position(WinGetPos, &x, &y, &w, &h, "ahk_id " vars.hwnd.leveltracker_skilltree.lab)

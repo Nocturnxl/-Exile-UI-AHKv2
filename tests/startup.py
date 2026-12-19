@@ -35,14 +35,32 @@ FixtureHotkey(key, callback, *) {
         throw Error("Invalid hotkey or callback", -1, key)
 }
 FixtureMouse(&x?, &y?, &win?, &ctrl?, *) {
-    x := y := 10
-    win := FixtureWindow.Hwnd
-    ctrl := 0
+    x := 600, y := 300
+    win := FixtureHoverWindow ? FixtureHoverWindow : FixtureWindow.Hwnd
+    ctrl := FixtureHoverControl
+}
+FixtureKeyWait(key, options := "") {
+    ; Simulate holding Escape and releasing mouse buttons immediately.
+    return !(key = "ESC" && options = "T0.25")
+}
+FixtureActivate(target, *) {
+    global FixtureFocused
+    if target = "ahk_group poe_window"
+        FixtureFocused := true
 }
 FixtureActive(target, *) {
+    if !FixtureFocused
+        return 0
     return (target = "ahk_group poe_window" || target = "ahk_group poe_ahk_window"
         || target = "ahk_id " FixtureWindow.Hwnd) ? FixtureWindow.Hwnd : 0
 }
+FixtureClick(name) {
+    global vars
+    ctrl := GuiCtrlFromHwnd(vars.hwnd.settings[name])
+    vars.general.cMouse := ctrl.Hwnd, vars.general.wMouse := vars.hwnd.settings.main
+    ctrl.Handler.Call(ctrl, 0)
+}
+FixtureVisible(hwnd) => hwnd && DllCall("IsWindowVisible", "ptr", hwnd, "int")
 FixtureBlock(*) {
     throw Error("Unexpected request for a dialog or external process during offline startup")
 }
@@ -56,6 +74,8 @@ WinSetTransparent(0, FixtureWindow.Hwnd)
 if !@DELAYED@
     FixtureWindow.Show("NA x0 y0 w1280 h720")
 FixtureClipboard := ""
+FixtureHoverWindow := FixtureHoverControl := 0
+FixtureFocused := true
 #HotIf false
 '''
 WAIT_CHECKS = r'''
@@ -92,6 +112,23 @@ if @CHECK_LOG@ {
 Log_Loop()
 if @CHECK_LOG@ && (vars.log.areaID != "@NEXT@" || vars.log.arealevel != 4)
     throw Error("Log tick failed to apply area change", -1, vars.log.areaID)
+; Enter Settings through both real callbacks instead of calling only page builders.
+if A_TrayMenu.Default != "Settings"
+    throw Error("Tray double-click is not bound to Settings")
+FixtureFocused := false
+EUI_TraySettings("Settings", 1, A_TrayMenu)
+Loop 6
+    Loop_main()
+if !FixtureFocused || !FixtureVisible(vars.hwnd.settings.main)
+    throw Error("Tray settings disappeared after focus loss")
+FixtureClick("winx")
+Hotkeys_ESC()
+if !FixtureVisible(vars.hwnd.radial.settings)
+    throw Error("Long Escape did not open the gear menu")
+Gui_RadialMenu2(vars.hwnd.radial.settings)
+if !FixtureVisible(vars.hwnd.settings.main) || vars.settings.active != "general"
+    throw Error("Gear did not open Settings")
+fixtureHoverCount := 0
 fixtureTabs := @ALL_TABS@ ? vars.settings.sections : V1Array("general")
 for fixtureIndex, fixtureTab in fixtureTabs {
     Settings_menu(fixtureTab, 1)
@@ -101,6 +138,38 @@ for fixtureIndex, fixtureTab in fixtureTabs {
         throw Error("Expected a transparent settings window", -1, fixtureTab)
     if WinGetControlsHwnd(vars.hwnd.settings.main).Length < 10
         throw Error("Expected populated settings controls", -1, fixtureTab)
+    FixtureHoverWindow := vars.hwnd.settings.main
+    FixtureHoverControl := vars.hwnd.settings.background_general
+    Loop 2
+        Loop_main()
+    if !FixtureVisible(vars.hwnd.help_tooltips.main) || vars.general.active_tooltip != FixtureHoverControl
+        throw Error("Settings hover did not show a tooltip", -1, fixtureTab)
+    fixtureHoverCount += 1
+    FixtureHoverWindow := FixtureHoverControl := 0
+    Loop 10
+        Loop_main()
+}
+FileAppend("PASS: tray, Escape, gear and " fixtureHoverCount " page hover checks" Chr(10), "*")
+if @ALL_TABS@ {
+    FixtureClick("leveling tracker")
+    FixtureClick("enable")
+    if !settings.features.leveltracker
+        throw Error("Act Tracker did not enable")
+    FixtureClick("profile1")
+    if !FileExist("ini" vars.poe_version "\leveling guide.ini")
+        throw Error("First Act Tracker guide was not created")
+    FixtureClick("profile2")
+    FixtureClick("profile2")
+    if settings.leveltracker.profile != 2 || !FileExist("ini" vars.poe_version "\leveling guide2.ini")
+        throw Error("Failed to switch to a second guide")
+    FixtureClick("winx")
+    if !FixtureVisible(vars.hwnd.leveltracker.main) {
+        Hotkeys_ESC()
+        Gui_RadialMenu2(vars.hwnd.radial.leveltracker)
+    }
+    if !FixtureVisible(vars.hwnd.leveltracker.main) || !vars.leveltracker.guide.import.Count()
+        throw Error("Missing Act Tracker overlay or pages")
+    FileAppend("PASS: Act Tracker, two guide slots, " vars.leveltracker.guide.import.Count() " pages" Chr(10), "*")
 }
 FileAppend("PASS: PoE @GAME@ offline startup, timer callbacks, " fixtureTabs.Count() " settings page(s)" Chr(10), "*")
 ExitApp(0)
@@ -165,11 +234,14 @@ def prepare(base, exe, version, no_log, all_tabs, delayed_client=False):
             raise RuntimeError(f"Unisolated hotkey in {file.name}")
         text = re.sub(r"(?i)\bHotkey\(", "FixtureHotkey(", text)
         text = re.sub(r"(?i)(?<![\w.])(Send|SendInput|SendEvent|Click|MouseMove|TraySetIcon|SoundBeep|"
-                      r"SetTimer|WinActivate|OnMessage|GetKeyState|KeyWait)\(",
+                      r"SetTimer|WinActivate|OnMessage|GetKeyState)\(",
                       "FixtureSkip(", text)
+        text = re.sub(r"(?i)\bKeyWait\(", "FixtureKeyWait(", text)
+        text = re.sub(r"(?i)\bWinWaitActive\(", "FixtureActive(", text)
         text = re.sub(r"(?i)(?<![\w.])(Run|RunWait|Reload|MsgBox|FileSelect|Download)\(", "FixtureBlock(", text)
         text = re.sub(r"(?i)(EUI_Status\()(Run|Download)(?=,)", r"\1FixtureBlock", text)
-        text = re.sub(r"(?i)(EUI_Status\()(WinActivate|WinSetTransparent|WinSetTransColor|ControlFocus)(?=,)",
+        text = re.sub(r"(?i)(EUI_Status\()WinActivate(?=,)", r"\1FixtureActivate", text)
+        text = re.sub(r"(?i)(EUI_Status\()(WinSetTransparent|WinSetTransColor|ControlFocus)(?=,)",
                       r"\1FixtureSkip", text)
         text = re.sub(r"(?i)\bMouseGetPos\(", "FixtureMouse(", text)
         text = re.sub(r"(?i)\bWinActive\(", "FixtureActive(", text)
